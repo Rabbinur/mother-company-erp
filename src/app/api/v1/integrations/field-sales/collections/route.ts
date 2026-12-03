@@ -23,14 +23,54 @@ export async function GET(req: NextRequest) {
   }
 
   const url = req.nextUrl;
+  const customerId = url.searchParams.get("customerId");
+  const orderId = url.searchParams.get("orderId");
+  const dealershipId = url.searchParams.get("dealershipId");
   const deliverymanId = url.searchParams.get("deliverymanId") || user?.userId;
-
-  if (!deliverymanId) {
-    return errorResponse("deliverymanId is required", 400);
-  }
 
   try {
     await connectDB();
+    if (customerId || orderId || dealershipId) {
+      const { DeliveryCollection } = await import("@/models/DeliveryCollection");
+      const mongoose = (await import("mongoose")).default;
+      const filter: Record<string, unknown> = {};
+      if (customerId && mongoose.Types.ObjectId.isValid(customerId)) {
+        filter.customerId = new mongoose.Types.ObjectId(customerId);
+      }
+      if (orderId && mongoose.Types.ObjectId.isValid(orderId)) {
+        filter.orderId = new mongoose.Types.ObjectId(orderId);
+      }
+      if (dealershipId && mongoose.Types.ObjectId.isValid(dealershipId)) {
+        filter.dealershipId = new mongoose.Types.ObjectId(dealershipId);
+      }
+      const collections = await DeliveryCollection.find(filter)
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean();
+      return successResponse(
+        collections.map((c) => ({
+          collectionId: c.collectionId,
+          customerId: c.customerId ? String(c.customerId) : undefined,
+          orderId: c.orderId ? String(c.orderId) : undefined,
+          dealershipId: c.dealershipId ? String(c.dealershipId) : undefined,
+          amount: c.amount,
+          paymentMethod: c.paymentMethod,
+          transactionReference: c.transactionReference,
+          status: c.status,
+          collectorRole: c.collectorRole,
+          collectorId: c.salesmanId ? String(c.salesmanId) : c.deliverymanId ? String(c.deliverymanId) : undefined,
+          collectedAt: c.createdAt ? new Date(c.createdAt).toISOString() : undefined,
+          verifiedAt: c.verifiedAt ? new Date(c.verifiedAt).toISOString() : undefined,
+          notes: c.notes,
+        })),
+        "Field sales collections retrieved"
+      );
+    }
+
+    if (!deliverymanId) {
+      return errorResponse("deliverymanId, customerId, orderId, or dealershipId is required", 400);
+    }
+
     const summary =
       await DeliveryCollectionSyncService.getDeliverymanFinancialSummary(
         deliverymanId

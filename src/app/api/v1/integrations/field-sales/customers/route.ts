@@ -22,12 +22,14 @@ export async function GET(req: NextRequest) {
 
   try {
     await connectDB();
-    const filter: any = { status: "active" };
+    const filter: Record<string, unknown> = { status: "active" };
     if (search) {
+      const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       filter.$or = [
-        { shopName: { $regex: search, $options: "i" } },
-        { name: { $regex: search, $options: "i" } },
-        { phone: { $regex: search, $options: "i" } },
+        { shopName: { $regex: escaped, $options: "i" } },
+        { name: { $regex: escaped, $options: "i" } },
+        { phone: { $regex: escaped, $options: "i" } },
+        { customerCode: { $regex: escaped, $options: "i" } },
       ];
     }
 

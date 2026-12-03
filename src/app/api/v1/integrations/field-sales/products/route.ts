@@ -16,7 +16,12 @@ export async function GET(req: NextRequest) {
 
   try {
     await connectDB();
-    const catalog = await FieldSalesService.getCatalog();
+    const sp = req.nextUrl.searchParams;
+    const catalog = await FieldSalesService.getCatalog({
+      category: sp.get("category") || undefined,
+      search: sp.get("search") || undefined,
+      sku: sp.get("sku") || undefined,
+    });
     return successResponse(catalog, "Field Sales catalog retrieved");
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Failed to load product catalog";

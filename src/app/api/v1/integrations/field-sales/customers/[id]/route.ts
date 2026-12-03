@@ -62,3 +62,41 @@ export async function GET(
     return errorResponse(msg, 400);
   }
 }
+
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const auth = authenticateFieldSales(req);
+  const user = await getSessionUser(req);
+
+  if (!auth.authenticated && !user) {
+    return unauthorizedResponse("Unauthorized: Missing Field Sales API key or valid ERP session");
+  }
+
+  try {
+    const { id } = await params;
+    const body = await req.json();
+    const { name, shopName, phone, address, creditLimit, dealershipId } = body;
+
+    if (user && (user.role === "deliveryman" || user.role === "delivery_staff")) {
+      return forbiddenResponse("Access denied: Delivery staff cannot modify customer records");
+    }
+
+    await connectDB();
+    const { FieldSalesService } = await import("@/services/FieldSalesService");
+    const updated = await FieldSalesService.updateCustomer(id, {
+      name,
+      shopName,
+      phone,
+      address,
+      creditLimit: creditLimit !== undefined ? Number(creditLimit) : undefined,
+      dealershipId: dealershipId || (user?.dealershipId ? String(user.dealershipId) : undefined),
+    });
+
+    return successResponse(updated, "Customer updated successfully in Mother ERP");
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Failed to update customer";
+    return errorResponse(msg, 400);
+  }
+}
