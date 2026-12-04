@@ -49,7 +49,7 @@ export class FieldSalesService {
     }
 
     const variants = await ProductVariant.find(variantFilter)
-      .populate("productId")
+      .populate({ path: "productId", model: Product })
       .lean();
 
     const searchLower = filters?.search?.trim().toLowerCase();
