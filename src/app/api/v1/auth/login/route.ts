@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db/connect";
 import { User } from "@/models/User";
+import { DealershipMembership } from "@/models/DealershipMembership";
 import { verifyPassword } from "@/lib/auth/password";
 import { signToken } from "@/lib/auth/jwt";
 import { AUTH_COOKIE_NAME } from "@/lib/auth/session";
@@ -41,12 +42,24 @@ export async function POST(req: NextRequest) {
     user.lastLoginAt = new Date();
     await user.save();
 
-    // Sign JWT
+    const membership = await DealershipMembership.findOne({
+      userId: user._id,
+      status: "active",
+    })
+      .select("dealershipId businessId")
+      .lean();
+
+    const resolvedBusinessId = user.businessId || membership?.businessId;
+
+    // Sign JWT with business and dealership context
     const token = signToken({
       userId: String(user._id),
+      businessId: resolvedBusinessId ? String(resolvedBusinessId) : undefined,
+      dealershipId: membership?.dealershipId ? String(membership.dealershipId) : undefined,
       email: user.email,
       name: user.name,
       role: user.role,
+      tokenVersion: user.tokenVersion,
       permissions: user.customPermissions,
     });
 

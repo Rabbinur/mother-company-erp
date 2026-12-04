@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Lock, Layers } from "lucide-react";
+import { Lock, Layers, Pencil } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 
 export interface VariantItem {
@@ -36,9 +36,10 @@ export interface ProductItem {
 interface ProductTableProps {
   products: ProductItem[];
   loading: boolean;
+  onEdit?: (product: ProductItem) => void;
 }
 
-export function ProductTable({ products, loading }: ProductTableProps) {
+export function ProductTable({ products, loading, onEdit }: ProductTableProps) {
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
       <div className="overflow-x-auto">
@@ -53,18 +54,19 @@ export function ProductTable({ products, loading }: ProductTableProps) {
               <th className="px-4 py-3.5">Potential Margin</th>
               <th className="px-4 py-3.5">Available Stock</th>
               <th className="px-4 py-3.5">Status</th>
+              <th className="px-4 py-3.5 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan={8} className="py-12 text-center text-xs text-slate-400">
+                <td colSpan={9} className="py-12 text-center text-xs text-slate-400">
                   Loading catalog items...
                 </td>
               </tr>
             ) : products.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-12 text-center text-xs text-slate-400">
+                <td colSpan={9} className="py-12 text-center text-xs text-slate-400">
                   No products found. Click &apos;Add New Product&apos; to create one.
                 </td>
               </tr>
@@ -124,6 +126,18 @@ export function ProductTable({ products, loading }: ProductTableProps) {
                       >
                         {p.status}
                       </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      {onEdit && (
+                        <button
+                          type="button"
+                          onClick={() => onEdit(p)}
+                          data-testid={`edit-product-${p.sku}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          <Pencil className="h-3 w-3" /> Edit
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );

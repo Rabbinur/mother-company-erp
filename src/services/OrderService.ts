@@ -124,6 +124,7 @@ export class OrderService {
     // If autoConfirmAndReserve is true (common in Field Sales API and Quick Confirm)
     if (input.autoConfirmAndReserve) {
       const reservation = await InventoryService.reserveStock({
+        businessId: (customer as unknown as { businessId?: mongoose.Types.ObjectId }).businessId,
         warehouseId: wId,
         items: stockItemsToCheck,
         source: input.source || "admin_dashboard",

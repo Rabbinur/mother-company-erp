@@ -98,7 +98,12 @@ export class InventoryService {
     session?: mongoose.ClientSession
   ): Promise<IInventoryBalance> {
     const bId = businessId ? new mongoose.Types.ObjectId(String(businessId)) : undefined;
-    const dId = dealershipId ? new mongoose.Types.ObjectId(String(dealershipId)) : null;
+    const dId =
+      dealershipId === undefined
+        ? undefined
+        : dealershipId
+        ? new mongoose.Types.ObjectId(String(dealershipId))
+        : null;
     const wId = new mongoose.Types.ObjectId(String(warehouseId));
     const pId = new mongoose.Types.ObjectId(String(productId));
     const vId = new mongoose.Types.ObjectId(String(variantId));
@@ -111,14 +116,19 @@ export class InventoryService {
     if (bId) query.businessId = bId;
     if (dId !== undefined) query.dealershipId = dId;
 
-    let balance = await InventoryBalance.findOne(query).session(session || null);
+    let balance =
+      dId === undefined
+        ? await InventoryBalance.findOne(query)
+            .sort({ availableQuantity: -1 })
+            .session(session || null)
+        : await InventoryBalance.findOne(query).session(session || null);
 
     if (!balance) {
       const created = await InventoryBalance.create(
         [
           {
             businessId: bId || new mongoose.Types.ObjectId(),
-            dealershipId: dId,
+            dealershipId: dId ?? null,
             warehouseId: wId,
             productId: pId,
             variantId: vId,

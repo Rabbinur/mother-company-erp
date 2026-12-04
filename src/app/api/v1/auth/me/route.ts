@@ -25,6 +25,7 @@ export async function GET(req: NextRequest) {
   return successResponse({
     user: {
       id: user._id,
+      businessId: user.businessId ? String(user.businessId) : undefined,
       name: user.name,
       email: user.email,
       role: user.role,

@@ -5,6 +5,7 @@ import { ProductHeader } from "@/components/products/ProductHeader";
 import { ProductFilters } from "@/components/products/ProductFilters";
 import { ProductTable, ProductItem } from "@/components/products/ProductTable";
 import { ProductCreateModal } from "@/components/products/ProductCreateModal";
+import { ProductEditModal } from "@/components/products/ProductEditModal";
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<ProductItem[]>([]);
@@ -13,6 +14,7 @@ export default function ProductsPage() {
   const [categories, setCategories] = useState<Array<{ _id: string; name: string }>>([]);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
 
   useEffect(() => {
     fetchProducts();
@@ -60,13 +62,20 @@ export default function ProductsPage() {
         categories={categories}
       />
 
-      <ProductTable products={products} loading={loading} />
+      <ProductTable products={products} loading={loading} onEdit={setEditingProduct} />
 
       <ProductCreateModal
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         categories={categories}
         onCreated={fetchProducts}
+      />
+
+      <ProductEditModal
+        product={editingProduct}
+        onClose={() => setEditingProduct(null)}
+        categories={categories}
+        onUpdated={fetchProducts}
       />
     </div>
   );
