@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import mongoose from "mongoose";
 
 // Endpoint & Service
-import { validateCronSecret, GET } from "../src/app/api/cron/automation/route";
+import { GET } from "../src/app/api/cron/automation/route";
+import { validateCronSecret } from "../src/lib/security/cron-auth";
 import { AutomationSchedulerService } from "../src/services/automation/AutomationSchedulerService";
 import { AutomationEngine } from "../src/services/automation/AutomationEngine";
 import { AutomationRuleService } from "../src/services/automation/AutomationRuleService";
