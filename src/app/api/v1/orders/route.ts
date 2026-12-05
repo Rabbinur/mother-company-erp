@@ -12,6 +12,8 @@ import {
   forbiddenResponse,
 } from "@/lib/utils/api-response";
 
+const orderCountCache = new Map<string, { expiresAt: number; total: number }>();
+
 export async function GET(req: NextRequest) {
   const { user, authorized } = await requirePermission(
     req,
@@ -41,6 +43,18 @@ export async function GET(req: NextRequest) {
   }
 
   const skip = (page - 1) * limit;
+  const cacheKey = JSON.stringify(query);
+  const cachedCount = orderCountCache.get(cacheKey);
+  const getCount = async () => {
+    if (cachedCount && cachedCount.expiresAt > Date.now()) return cachedCount.total;
+    const c =
+      Object.keys(query).length === 0
+        ? await Order.estimatedDocumentCount()
+        : await Order.countDocuments(query);
+    orderCountCache.set(cacheKey, { expiresAt: Date.now() + 30_000, total: c });
+    return c;
+  };
+
   const [orders, total] = await Promise.all([
     Order.find(query)
       .populate("customerId", "shopName name phone district currentReceivable")
@@ -50,7 +64,7 @@ export async function GET(req: NextRequest) {
       .skip(skip)
       .limit(limit)
       .lean(),
-    Order.countDocuments(query),
+    getCount(),
   ]);
 
   return successResponse(orders, "Orders retrieved", {

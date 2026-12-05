@@ -67,6 +67,7 @@ const CustomerSchema = new Schema<ICustomer>(
 );
 
 CustomerSchema.index({ shopName: "text", name: "text", phone: "text" });
+CustomerSchema.index({ status: 1, createdAt: -1 });
 
 export const Customer: Model<ICustomer> =
   mongoose.models.Customer ||

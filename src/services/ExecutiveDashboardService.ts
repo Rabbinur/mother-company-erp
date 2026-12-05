@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { Dealership } from "@/models/Dealership";
+import { CustomerDealershipAccount } from "@/models/CustomerDealershipAccount";
 import type {
   DashboardDateRange,
   ExecutiveOverviewKpis,
@@ -20,6 +21,9 @@ import {
 } from "./dashboard/index";
 
 export type * from "./dashboard/types";
+
+const DASHBOARD_CACHE_TTL_MS = 45_000;
+const dashboardCache = new Map<string, { expiresAt: number; data: ExecutiveDashboardData }>();
 
 export class ExecutiveDashboardService {
   /**
@@ -58,6 +62,12 @@ export class ExecutiveDashboardService {
       ? new mongoose.Types.ObjectId(String(params.principalCompanyId))
       : undefined;
 
+    const cacheKey = `${String(bId)}:${dId ? String(dId) : "all"}:${pCompId ? String(pCompId) : "all"}:${params.periodPreset || "last_30_days"}:${params.startDate || ""}:${params.endDate || ""}:${params.canViewCosts !== false}`;
+    const cached = dashboardCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+
     const dateRange = this.parseDateRange({
       preset: params.periodPreset,
       startDate: params.startDate,
@@ -92,34 +102,54 @@ export class ExecutiveDashboardService {
       custBalanceMap,
     });
 
-    // 3. Financial Analytics Aggregation
-    const finResult = await FinancialAnalyticsAggregator.aggregateFinancials({
-      businessId: bId,
-      dealershipId: dId,
-      principalCompanyId: pCompId,
-      dealerships,
-      dealershipMap,
-      dealershipSalesMap: salesResult.dealershipSalesMap,
-      currentPeriodGrossSales: salesResult.currentPeriodGrossSales,
-      currentPeriodCost: salesResult.currentPeriodCost,
-      totalReturnsAmount: salesResult.totalReturnsAmount,
-      netSales: salesResult.netSales,
-      grossProfit: salesResult.grossProfit,
-    });
+    // 3 & 4. Run Financial & Inventory Aggregations + top-10 customer balances in parallel
+    const topCustomerIds = salesResult.sales.topCustomers
+      .map((c) => c.customerId)
+      .filter((id) => mongoose.Types.ObjectId.isValid(id))
+      .map((id) => new mongoose.Types.ObjectId(id));
 
-    // Populate top customer outstanding balances from financial ledger
+    const [finResult, invResult, topCustBalances] = await Promise.all([
+      FinancialAnalyticsAggregator.aggregateFinancials({
+        businessId: bId,
+        dealershipId: dId,
+        principalCompanyId: pCompId,
+        dealerships,
+        dealershipMap,
+        dealershipSalesMap: salesResult.dealershipSalesMap,
+        currentPeriodGrossSales: salesResult.currentPeriodGrossSales,
+        currentPeriodCost: salesResult.currentPeriodCost,
+        totalReturnsAmount: salesResult.totalReturnsAmount,
+        netSales: salesResult.netSales,
+        grossProfit: salesResult.grossProfit,
+      }),
+      InventoryAnalyticsAggregator.aggregateInventory({
+        businessId: bId,
+        dealershipId: dId,
+        principalCompanyId: pCompId,
+        dealerships,
+        dealershipMap,
+        productSalesMap: salesResult.productSalesMap,
+      }),
+      topCustomerIds.length > 0
+        ? CustomerDealershipAccount.find(
+            {
+              businessId: bId,
+              isDeleted: false,
+              customerId: { $in: topCustomerIds },
+              ...(dId ? { dealershipId: dId } : {}),
+            },
+            { customerId: 1, currentBalance: 1 }
+          ).lean()
+        : Promise.resolve([]),
+    ]);
+
+    const topCustBalMap = new Map<string, number>();
+    for (const ca of topCustBalances as any[]) {
+      const k = String(ca.customerId);
+      topCustBalMap.set(k, (topCustBalMap.get(k) || 0) + (ca.currentBalance || 0));
+    }
     salesResult.sales.topCustomers.forEach((c) => {
-      c.outstandingBalance = finResult.custBalanceMap.get(c.customerId) || 0;
-    });
-
-    // 4. Inventory Analytics Aggregation
-    const invResult = await InventoryAnalyticsAggregator.aggregateInventory({
-      businessId: bId,
-      dealershipId: dId,
-      principalCompanyId: pCompId,
-      dealerships,
-      dealershipMap,
-      productSalesMap: salesResult.productSalesMap,
+      c.outstandingBalance = Math.round((topCustBalMap.get(c.customerId) || 0) * 100) / 100;
     });
 
     let grossProfit = salesResult.grossProfit;
@@ -145,7 +175,7 @@ export class ExecutiveDashboardService {
       invResult.dealershipInventoryComparison.forEach((d) => (d.valuation = 0));
     }
 
-    return {
+    const resultPayload: ExecutiveDashboardData = {
       dateRange: {
         preset: dateRange.preset,
         startDate: dateRange.startDate,
@@ -192,5 +222,11 @@ export class ExecutiveDashboardService {
       },
       generatedAt: new Date(),
     };
+
+    dashboardCache.set(cacheKey, {
+      expiresAt: Date.now() + DASHBOARD_CACHE_TTL_MS,
+      data: resultPayload,
+    });
+    return resultPayload;
   }
 }

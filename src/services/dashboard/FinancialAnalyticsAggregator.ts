@@ -44,24 +44,20 @@ export class FinancialAnalyticsAggregator {
       grossProfit,
     } = params;
 
-    // 1. Customer Receivables (AR)
-    const custAccQuery: Record<string, any> = {
+    // 1. Customer Receivables (AR) — aggregated in MongoDB instead of loading 10k+ docs
+    const custAccMatch: Record<string, any> = {
       businessId,
       isDeleted: false,
+      currentBalance: { $gt: 0 },
     };
-    if (dealershipId) custAccQuery.dealershipId = dealershipId;
+    if (dealershipId) custAccMatch.dealershipId = dealershipId;
 
-    const customerAccounts = await CustomerDealershipAccount.find(custAccQuery).lean();
-    let totalReceivables = 0;
+    const arAgg = await CustomerDealershipAccount.aggregate([
+      { $match: custAccMatch },
+      { $group: { _id: null, totalReceivables: { $sum: "$currentBalance" } } },
+    ]);
+    const totalReceivables = roundMoney(arAgg[0]?.totalReceivables || 0);
     const custBalanceMap = new Map<string, number>();
-    for (const ca of customerAccounts) {
-      const bal = ca.currentBalance ?? (ca as any).balance ?? 0;
-      if (bal > 0) {
-        totalReceivables = addMoney(totalReceivables, bal);
-      }
-      const cIdStr = String(ca.customerId);
-      custBalanceMap.set(cIdStr, addMoney(custBalanceMap.get(cIdStr) || 0, bal));
-    }
 
     // 2. Supplier Payables (AP)
     const payableQuery: Record<string, any> = {

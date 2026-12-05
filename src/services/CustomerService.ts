@@ -25,27 +25,84 @@ export class CustomerService implements ICustomerService {
       sortOrder = "asc",
     } = filters;
 
-    const query: Record<string, unknown> = {};
-    if (status) query.status = status;
-    if (district) query.district = district;
-    if (customerType) query.customerType = customerType;
+    const trimmedSearch = search.trim();
+    const buildSearchFilter = (mode: "indexed" | "fallback"): Record<string, unknown> => {
+      const q: Record<string, unknown> = {};
+      if (status) q.status = status;
+      if (district) q.district = district;
+      if (customerType) q.customerType = customerType;
 
-    if (search) {
-      query.$or = [
-        { shopName: { $regex: search, $options: "i" } },
-        { name: { $regex: search, $options: "i" } },
-        { phone: { $regex: search, $options: "i" } },
-        { customerCode: { $regex: search, $options: "i" } },
-      ];
-    }
+      if (!trimmedSearch) return q;
 
+      const esc = trimmedSearch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (mode === "indexed") {
+        if (/^[0-9+\-\s]{3,}$/.test(trimmedSearch)) {
+          const digits = trimmedSearch.replace(/\s+/g, "");
+          const escDigits = digits.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          q.phone = { $regex: `^${escDigits}` };
+        } else if (/^[A-Za-z0-9]+-[A-Za-z0-9-]*$/.test(trimmedSearch)) {
+          q.customerCode = { $regex: `^${esc.toUpperCase()}` };
+        } else if (trimmedSearch.length >= 2) {
+          q.$text = { $search: trimmedSearch };
+        } else {
+          q.$or = [
+            { shopName: { $regex: `^${esc}`, $options: "i" } },
+            { name: { $regex: `^${esc}`, $options: "i" } },
+          ];
+        }
+      } else {
+        // Fallback for partial Bengali/English substrings not matched by $text whole-word tokens
+        q.$or = [
+          { shopName: { $regex: esc, $options: "i" } },
+          { name: { $regex: esc, $options: "i" } },
+          { phone: { $regex: `^${esc}` } },
+          { customerCode: { $regex: `^${esc.toUpperCase()}` } },
+        ];
+      }
+      return q;
+    };
+
+    const query = buildSearchFilter("indexed");
     const skip = (page - 1) * limit;
     const sort: Record<string, 1 | -1> = { [sortBy]: sortOrder === "desc" ? -1 : 1 };
 
-    const [items, total] = await Promise.all([
-      Customer.find(query).sort(sort).skip(skip).limit(limit).lean() as unknown as ICustomer[],
-      Customer.countDocuments(query),
-    ]);
+    let items = (await Customer.find(query)
+      .sort(sort)
+      .skip(skip)
+      .limit(limit)
+      .lean()) as unknown as ICustomer[];
+
+    if (items.length === 0 && trimmedSearch && "$text" in query && page === 1) {
+      const fallbackQuery = buildSearchFilter("fallback");
+      items = (await Customer.find(fallbackQuery)
+        .sort(sort)
+        .skip(skip)
+        .limit(limit)
+        .lean()) as unknown as ICustomer[];
+      const total =
+        items.length < limit
+          ? items.length
+          : await Customer.countDocuments(fallbackQuery);
+      const totalPages = Math.ceil(total / limit) || 1;
+      return {
+        items,
+        meta: {
+          page,
+          limit,
+          total,
+          totalPages,
+          hasNextPage: page < totalPages,
+          hasPrevPage: page > 1,
+        },
+      };
+    }
+
+    const total =
+      page === 1 && items.length < limit
+        ? items.length
+        : Object.keys(query).length === 0
+        ? await Customer.estimatedDocumentCount()
+        : await Customer.countDocuments(query);
 
     const totalPages = Math.ceil(total / limit) || 1;
 

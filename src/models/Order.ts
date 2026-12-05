@@ -236,6 +236,10 @@ const OrderSchema = new Schema<IOrder>(
 OrderSchema.index({ businessId: 1, dealershipId: 1, orderStatus: 1, createdAt: -1 });
 OrderSchema.index({ businessId: 1, customerId: 1, createdAt: -1 });
 OrderSchema.index({ businessId: 1, orderNumber: 1 });
+OrderSchema.index({ businessId: 1, salesmanId: 1, orderDate: -1 });
+OrderSchema.index({ businessId: 1, orderDate: -1 });
+OrderSchema.index({ businessId: 1, fulfilledDate: -1 });
+OrderSchema.index({ orderStatus: 1, createdAt: -1 });
 
 OrderSchema.virtual("totalAmount").get(function (this: IOrder) {
   return this.grandTotal;

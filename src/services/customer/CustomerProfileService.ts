@@ -41,28 +41,82 @@ export class CustomerProfileService {
   ): Promise<CompleteCustomerProfileData> {
     const cId = new mongoose.Types.ObjectId(String(customerId));
 
-    const customer = await Customer.findById(cId).lean();
-    if (!customer) throw new Error("Customer record not found");
-
-    // 1. Dealership-specific accounts (strictly isolated ledgers)
     const dealershipAccountFilter: any = { customerId: cId, isDeleted: false };
     if (dealershipId) {
       dealershipAccountFilter.dealershipId = new mongoose.Types.ObjectId(String(dealershipId));
     }
 
-    const dealershipAccounts = await CustomerDealershipAccount.find(dealershipAccountFilter)
-      .populate("dealershipId", "name code city phone")
-      .populate("assignedSalesmanId", "name email phone")
-      .lean();
-
-    // 2. Orders & Scheme Free Goods
     const orderFilter: any = { customerId: cId };
     if (dealershipId) orderFilter.dealershipId = new mongoose.Types.ObjectId(String(dealershipId));
 
-    const orders = await Order.find(orderFilter)
-      .sort({ createdAt: -1 })
-      .limit(50)
-      .lean();
+    const [
+      customer,
+      dealershipAccounts,
+      orders,
+      payments,
+      collections,
+      returns,
+      dispatches,
+    ] = await Promise.all([
+      Customer.findById(cId).lean(),
+      CustomerDealershipAccount.find(dealershipAccountFilter)
+        .populate("dealershipId", "name code city phone")
+        .populate("assignedSalesmanId", "name email phone")
+        .lean(),
+      Order.find(orderFilter, {
+        orderNumber: 1,
+        grandTotal: 1,
+        paidAmount: 1,
+        orderStatus: 1,
+        paymentStatus: 1,
+        createdAt: 1,
+        "items.schemeFreeQuantity": 1,
+        "items.manualFreeQuantity": 1,
+      })
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean(),
+      Payment.find({ customerId: cId }, {
+        paymentNumber: 1,
+        amount: 1,
+        paymentMethod: 1,
+        date: 1,
+        status: 1,
+      })
+        .sort({ date: -1 })
+        .limit(30)
+        .lean(),
+      DeliveryCollection.find({ customerId: cId }, {
+        collectionId: 1,
+        amount: 1,
+        paymentMethod: 1,
+        status: 1,
+        syncStatus: 1,
+        createdAt: 1,
+      })
+        .sort({ createdAt: -1 })
+        .limit(30)
+        .lean(),
+      SalesReturn.find({ customerId: cId }, {
+        returnNumber: 1,
+        status: 1,
+        netRefundAmount: 1,
+        totalRefundAmount: 1,
+        createdAt: 1,
+      })
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .lean(),
+      Dispatch.find(
+        { "orders.customerId": cId },
+        { dispatchNumber: 1, orders: 1 }
+      )
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .lean(),
+    ]);
+
+    if (!customer) throw new Error("Customer record not found");
 
     let totalSpent = 0;
     let totalFreeQuantity = 0;
@@ -75,33 +129,8 @@ export class CustomerProfileService {
       }
     }
 
-    // 3. Payment & Collections
-    const paymentFilter: any = { customerId: cId };
-    const payments = await Payment.find(paymentFilter)
-      .sort({ date: -1 })
-      .limit(30)
-      .lean();
-
-    const collections = await DeliveryCollection.find({ customerId: cId })
-      .sort({ createdAt: -1 })
-      .limit(30)
-      .lean();
-
     const totalPaid = payments.reduce((sum, p) => sum + (p.amount || 0), 0);
-
-    // 4. Returns & Claims
-    const returns = await SalesReturn.find({ customerId: cId })
-      .sort({ createdAt: -1 })
-      .limit(20)
-      .lean();
-
     const totalRefundCredit = returns.reduce((sum, r) => sum + (r.netRefundAmount || r.totalRefundAmount || 0), 0);
-
-    // 5. Delivery Stops History
-    const dispatches = await Dispatch.find({ "orders.customerId": cId })
-      .sort({ createdAt: -1 })
-      .limit(20)
-      .lean();
 
     const deliveryHistory = dispatches.flatMap((d) =>
       (d.orders || [])

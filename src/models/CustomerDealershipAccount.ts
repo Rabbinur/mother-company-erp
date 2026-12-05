@@ -64,6 +64,7 @@ CustomerDealershipAccountSchema.index(
   { dealershipId: 1, customerId: 1 },
   { unique: true }
 );
+CustomerDealershipAccountSchema.index({ dealershipId: 1, currentBalance: -1 });
 
 export const CustomerDealershipAccount: Model<ICustomerDealershipAccount> =
   mongoose.models.CustomerDealershipAccount ||
