@@ -1,54 +1,44 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { ProcurementHeader } from "@/components/procurement/ProcurementHeader";
 import { PurchaseOrderTable, PurchaseOrderRow } from "@/components/procurement/PurchaseOrderTable";
 import { PurchaseOrderFormModal } from "@/components/procurement/PurchaseOrderFormModal";
+import {
+  useGetPurchaseOrdersQuery,
+  useGetSuppliersQuery,
+  useSubmitPurchaseOrderMutation,
+  useCancelPurchaseOrderMutation,
+} from "@/redux/services/procurementApi";
+import { useGetProductsQuery } from "@/redux/services/productApi";
 
 export default function PurchaseOrdersPage() {
-  const [orders, setOrders] = useState<PurchaseOrderRow[]>([]);
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [suppliers, setSuppliers] = useState<any[]>([]);
-  const [products, setProducts] = useState<any[]>([]);
 
-  const fetchOrders = async () => {
-    setLoading(true);
-    try {
-      const [orderRes, supRes, prodRes] = await Promise.all([
-        fetch("/api/v1/procurement/orders"),
-        fetch("/api/v1/procurement/suppliers"),
-        fetch("/api/v1/products"),
-      ]);
+  const { data: orderRes, isLoading, isFetching, refetch: fetchOrders } = useGetPurchaseOrdersQuery();
+  const { data: supRes } = useGetSuppliersQuery();
+  const { data: prodRes } = useGetProductsQuery();
+  const [submitPo] = useSubmitPurchaseOrderMutation();
+  const [cancelPo] = useCancelPurchaseOrderMutation();
 
-      if (orderRes.ok) {
-        const json = await orderRes.json();
-        setOrders(json.data?.orders || json.data || []);
-      }
-      if (supRes.ok) {
-        const json = await supRes.json();
-        setSuppliers(json.data?.suppliers || json.data || []);
-      }
-      if (prodRes.ok) {
-        const json = await prodRes.json();
-        setProducts(json.data?.products || json.data || []);
-      }
-    } catch (err) {
-      console.error("Failed to load orders:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchOrders();
-  }, []);
+  const orders = useMemo(() => {
+    const raw = orderRes?.data as { orders?: PurchaseOrderRow[] } | PurchaseOrderRow[] | undefined;
+    return Array.isArray(raw) ? raw : raw?.orders || [];
+  }, [orderRes]);
+  const suppliers = useMemo(() => {
+    const raw = supRes?.data as { suppliers?: any[] } | any[] | undefined;
+    return Array.isArray(raw) ? raw : raw?.suppliers || [];
+  }, [supRes]);
+  const products = useMemo(() => {
+    const raw = prodRes?.data as { products?: any[] } | any[] | undefined;
+    return Array.isArray(raw) ? raw : raw?.products || [];
+  }, [prodRes]);
+  const loading = isLoading || isFetching;
 
   const handleSubmitOrder = async (orderId: string) => {
     if (!confirm("Submit this purchase order to supplier?")) return;
     try {
-      const res = await fetch(`/api/v1/procurement/orders/${orderId}/submit`, { method: "POST" });
-      if (res.ok) fetchOrders();
+      await submitPo(orderId).unwrap();
     } catch (err) {
       console.error("Submit order error:", err);
     }
@@ -58,12 +48,7 @@ export default function PurchaseOrdersPage() {
     const reason = prompt("Enter reason for cancellation:");
     if (!reason) return;
     try {
-      const res = await fetch(`/api/v1/procurement/orders/${orderId}/cancel`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason }),
-      });
-      if (res.ok) fetchOrders();
+      await cancelPo({ id: orderId, reason }).unwrap();
     } catch (err) {
       console.error("Cancel order error:", err);
     }

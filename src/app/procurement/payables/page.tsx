@@ -1,34 +1,21 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { ProcurementHeader } from "@/components/procurement/ProcurementHeader";
 import { SupplierPayableTable, SupplierPayableRow } from "@/components/procurement/SupplierPayableTable";
 import { SupplierPaymentModal } from "@/components/procurement/SupplierPaymentModal";
+import { useGetPayablesQuery } from "@/redux/services/procurementApi";
 
 export default function SupplierPayablesPage() {
-  const [payables, setPayables] = useState<SupplierPayableRow[]>([]);
-  const [loading, setLoading] = useState(true);
   const [selectedPayable, setSelectedPayable] = useState<SupplierPayableRow | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const fetchPayables = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/v1/procurement/payables");
-      if (res.ok) {
-        const json = await res.json();
-        setPayables(json.data?.payables || json.data || []);
-      }
-    } catch (err) {
-      console.error("Failed to load payables:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchPayables();
-  }, []);
+  const { data: res, isLoading, isFetching, refetch: fetchPayables } = useGetPayablesQuery();
+  const payables = useMemo(() => {
+    const raw = res?.data as { payables?: SupplierPayableRow[] } | SupplierPayableRow[] | undefined;
+    return Array.isArray(raw) ? raw : raw?.payables || [];
+  }, [res]);
+  const loading = isLoading || isFetching;
 
   const handleRecordPayment = (payable: SupplierPayableRow) => {
     setSelectedPayable(payable);

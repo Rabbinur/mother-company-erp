@@ -1,60 +1,46 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { SalesHeader } from "@/components/sales/SalesHeader";
 import { SalesOrderTable, SalesOrderRow } from "@/components/sales/SalesOrderTable";
 import { SalesOrderFormModal } from "@/components/sales/SalesOrderFormModal";
+import {
+  useGetSalesOrdersQuery,
+  useConfirmSalesOrderMutation,
+  useCancelSalesOrderMutation,
+} from "@/redux/services/orderApi";
+import { useGetCustomersQuery } from "@/redux/services/customerApi";
+import { useGetWarehousesQuery } from "@/redux/services/inventoryApi";
 
 export default function SalesOrdersPage() {
-  const [orders, setOrders] = useState<SalesOrderRow[]>([]);
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [customers, setCustomers] = useState<any[]>([]);
-  const [warehouses, setWarehouses] = useState<any[]>([]);
 
-  const fetchOrders = async () => {
-    setLoading(true);
-    try {
-      const [orderRes, custRes, whRes] = await Promise.all([
-        fetch("/api/v1/sales/orders"),
-        fetch("/api/v1/customers"),
-        fetch("/api/v1/warehouses"),
-      ]);
+  const { data: orderRes, isLoading, isFetching, refetch: fetchOrders } = useGetSalesOrdersQuery();
+  const { data: custRes } = useGetCustomersQuery();
+  const { data: whRes } = useGetWarehousesQuery();
+  const [confirmSalesOrder] = useConfirmSalesOrderMutation();
+  const [cancelSalesOrder] = useCancelSalesOrderMutation();
 
-      if (orderRes.ok) {
-        const json = await orderRes.json();
-        setOrders(json.data || []);
-      }
-      if (custRes.ok) {
-        const json = await custRes.json();
-        setCustomers(json.data?.customers || json.data || []);
-      }
-      if (whRes.ok) {
-        const json = await whRes.json();
-        setWarehouses(json.data?.warehouses || json.data || []);
-      }
-    } catch (err) {
-      console.error("Failed to load sales orders:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchOrders();
-  }, []);
+  const orders = useMemo(
+    () => (orderRes?.success && Array.isArray(orderRes.data) ? (orderRes.data as SalesOrderRow[]) : []),
+    [orderRes]
+  );
+  const customers = useMemo(() => {
+    const raw = custRes?.data as { customers?: any[] } | any[] | undefined;
+    return Array.isArray(raw) ? raw : raw?.customers || [];
+  }, [custRes]);
+  const warehouses = useMemo(() => {
+    const raw = whRes?.data as { warehouses?: any[] } | any[] | undefined;
+    return Array.isArray(raw) ? raw : raw?.warehouses || [];
+  }, [whRes]);
+  const loading = isLoading || isFetching;
 
   const handleConfirmOrder = async (orderId: string) => {
     if (!confirm("Confirm this sales order and reserve inventory?")) return;
     try {
-      const res = await fetch(`/api/v1/sales/orders/${orderId}/confirm`, { method: "POST" });
-      if (res.ok) fetchOrders();
-      else {
-        const j = await res.json();
-        alert(j.error || "Failed to confirm order");
-      }
-    } catch (err) {
-      console.error(err);
+      await confirmSalesOrder(orderId).unwrap();
+    } catch (err: any) {
+      alert(err?.data?.error || err?.data?.message || "Failed to confirm order");
     }
   };
 
@@ -62,18 +48,9 @@ export default function SalesOrdersPage() {
     const reason = prompt("Enter cancellation reason:");
     if (!reason) return;
     try {
-      const res = await fetch(`/api/v1/sales/orders/${orderId}/cancel`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason }),
-      });
-      if (res.ok) fetchOrders();
-      else {
-        const j = await res.json();
-        alert(j.error || "Failed to cancel order");
-      }
-    } catch (err) {
-      console.error(err);
+      await cancelSalesOrder({ id: orderId, reason }).unwrap();
+    } catch (err: any) {
+      alert(err?.data?.error || err?.data?.message || "Failed to cancel order");
     }
   };
 

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { X, Plus, Trash2, ShoppingCart, AlertCircle } from "lucide-react";
+import { useCreatePurchaseOrderMutation } from "@/redux/services/procurementApi";
 
 interface ProductOption {
   _id: string;
@@ -34,7 +35,7 @@ export function PurchaseOrderFormModal({
   const [items, setItems] = useState<Array<{ productId: string; name: string; quantity: number; unitPrice: number }>>([
     { productId: "", name: "", quantity: 1, unitPrice: 0 },
   ]);
-  const [loading, setLoading] = useState(false);
+  const [createPurchaseOrder, { isLoading: loading }] = useCreatePurchaseOrderMutation();
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
@@ -61,33 +62,24 @@ export function PurchaseOrderFormModal({
     const valid = items.filter((it) => it.productId && it.quantity > 0);
     if (!valid.length) return setError("Please add at least one line item.");
 
-    setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/v1/procurement/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          supplierId,
-          dealershipId: dealershipId || undefined,
-          expectedDeliveryDate: expectedDeliveryDate || undefined,
-          notes: notes.trim() || undefined,
-          items: valid.map((it) => ({
-            productId: it.productId,
-            name: it.name,
-            quantity: Number(it.quantity),
-            unitPrice: Number(it.unitPrice),
-          })),
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || json.message || "Failed to create PO");
+      await createPurchaseOrder({
+        supplierId,
+        dealershipId: dealershipId || undefined,
+        expectedDeliveryDate: expectedDeliveryDate || undefined,
+        notes: notes.trim() || undefined,
+        items: valid.map((it) => ({
+          productId: it.productId,
+          name: it.name,
+          quantity: Number(it.quantity),
+          unitPrice: Number(it.unitPrice),
+        })),
+      }).unwrap();
       onSuccess();
       onClose();
     } catch (err: any) {
-      setError(err.message || "Failed to create order");
-    } finally {
-      setLoading(false);
+      setError(err?.data?.error || err?.data?.message || err?.message || "Failed to create PO");
     }
   };
 

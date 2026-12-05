@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { X, DollarSign, AlertCircle, ShieldCheck } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { useSalesReturnActionMutation } from "@/redux/services/operationsApi";
 
 interface ProcessRefundModalProps {
   isOpen: boolean;
@@ -26,7 +27,7 @@ export function ProcessRefundModal({
   );
   const [amount, setAmount] = useState(String(maxRefundAmount || 0));
   const [reference, setReference] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [salesReturnAction, { isLoading: loading }] = useSalesReturnActionMutation();
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
@@ -44,30 +45,22 @@ export function ProcessRefundModal({
     }
 
     try {
-      setLoading(true);
       setError(null);
 
-      const res = await fetch(`/api/v1/returns/sales/${returnId}/refund`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      await salesReturnAction({
+        id: returnId,
+        action: "refund",
+        body: {
           refundMethod,
           refundAmount: refundAmt,
           refundReference: reference.trim() || undefined,
-        }),
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.message || "Failed to process refund");
-      }
+        },
+      }).unwrap();
 
       onSuccess();
       onClose();
     } catch (err: any) {
-      setError(err.message || "Failed to process refund");
-    } finally {
-      setLoading(false);
+      setError(err?.data?.message || err?.message || "Failed to process refund");
     }
   };
 

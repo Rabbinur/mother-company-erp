@@ -1,76 +1,64 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { SalesHeader } from "@/components/sales/SalesHeader";
 import { SalesKpiCards } from "@/components/sales/SalesKpiCards";
 import { SalesOrderTable, SalesOrderRow } from "@/components/sales/SalesOrderTable";
 import { SalesOrderFormModal } from "@/components/sales/SalesOrderFormModal";
 import { ArrowRight, ShoppingCart, TrendingUp } from "lucide-react";
+import {
+  useGetSalesDashboardQuery,
+  useGetSalesOrdersQuery,
+  useConfirmSalesOrderMutation,
+} from "@/redux/services/orderApi";
+import { useGetCustomersQuery } from "@/redux/services/customerApi";
+import { useGetWarehousesQuery } from "@/redux/services/inventoryApi";
 
 export default function SalesDashboardPage() {
-  const [loading, setLoading] = useState(true);
-  const [kpis, setKpis] = useState({
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const { data: kpiRes, isLoading: kLoading, isFetching: kFetching, refetch: refetchKpi } = useGetSalesDashboardQuery();
+  const { data: ordersRes, isLoading: oLoading, isFetching: oFetching, refetch: refetchOrders } = useGetSalesOrdersQuery({ limit: 10 });
+  const { data: custRes, refetch: refetchCust } = useGetCustomersQuery();
+  const { data: whRes, refetch: refetchWh } = useGetWarehousesQuery();
+  const [confirmSalesOrder] = useConfirmSalesOrderMutation();
+
+  const loading = kLoading || kFetching || oLoading || oFetching;
+  const kpis = (kpiRes?.data as any) || {
     totalOrders: 0,
     draftOrders: 0,
     confirmedOrders: 0,
     fulfilledOrders: 0,
     totalSalesValue: 0,
     fulfillmentRate: 100,
-  });
-  const [recentOrders, setRecentOrders] = useState<SalesOrderRow[]>([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [customers, setCustomers] = useState<any[]>([]);
-  const [warehouses, setWarehouses] = useState<any[]>([]);
-
-  const fetchDashboard = async () => {
-    setLoading(true);
-    try {
-      const [kpiRes, ordersRes, custRes, whRes] = await Promise.all([
-        fetch("/api/v1/sales/dashboard"),
-        fetch("/api/v1/sales/orders?limit=10"),
-        fetch("/api/v1/customers"),
-        fetch("/api/v1/warehouses"),
-      ]);
-
-      if (kpiRes.ok) {
-        const json = await kpiRes.json();
-        if (json.data) setKpis(json.data);
-      }
-      if (ordersRes.ok) {
-        const json = await ordersRes.json();
-        setRecentOrders(json.data || []);
-      }
-      if (custRes.ok) {
-        const json = await custRes.json();
-        setCustomers(json.data?.customers || json.data || []);
-      }
-      if (whRes.ok) {
-        const json = await whRes.json();
-        setWarehouses(json.data?.warehouses || json.data || []);
-      }
-    } catch (err) {
-      console.error("Sales dashboard fetch error:", err);
-    } finally {
-      setLoading(false);
-    }
   };
+  const recentOrders = useMemo(
+    () => (ordersRes?.success && Array.isArray(ordersRes.data) ? (ordersRes.data as SalesOrderRow[]) : []),
+    [ordersRes]
+  );
+  const customers = useMemo(() => {
+    const raw = custRes?.data as { customers?: any[] } | any[] | undefined;
+    return Array.isArray(raw) ? raw : raw?.customers || [];
+  }, [custRes]);
+  const warehouses = useMemo(() => {
+    const raw = whRes?.data as { warehouses?: any[] } | any[] | undefined;
+    return Array.isArray(raw) ? raw : raw?.warehouses || [];
+  }, [whRes]);
 
-  useEffect(() => {
-    fetchDashboard();
-  }, []);
+  const fetchDashboard = () => {
+    void refetchKpi();
+    void refetchOrders();
+    void refetchCust();
+    void refetchWh();
+  };
 
   const handleConfirmOrder = async (orderId: string) => {
     if (!confirm("Confirm this sales order and reserve inventory?")) return;
     try {
-      const res = await fetch(`/api/v1/sales/orders/${orderId}/confirm`, { method: "POST" });
-      if (res.ok) fetchDashboard();
-      else {
-        const j = await res.json();
-        alert(j.error || "Failed to confirm order");
-      }
-    } catch (err) {
-      console.error(err);
+      await confirmSalesOrder(orderId).unwrap();
+    } catch (err: any) {
+      alert(err?.data?.error || err?.data?.message || "Failed to confirm order");
     }
   };
 

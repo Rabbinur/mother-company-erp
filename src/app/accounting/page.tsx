@@ -26,18 +26,28 @@ import {
   CreateAccountModal,
   ReverseJournalModal,
 } from "@/components/accounting";
+import {
+  useGetAccountsQuery,
+  useGetJournalsQuery,
+  useGetAccountingPeriodsQuery,
+  useLazyGetAccountingReportQuery,
+  useCreateJournalMutation,
+  useReverseJournalMutation,
+  useCreateAccountingPeriodMutation,
+  useCloseAccountingPeriodMutation,
+  useReopenAccountingPeriodMutation,
+  useCreateAccountMutation,
+  useSubmitBankReconciliationMutation,
+} from "@/redux/services/financeApi";
 
 export default function AccountingPage() {
   const [tab, setTab] = useState<AccountingTab>("overview");
   const [reportType, setReportType] = useState<FinancialReportType>("trial-balance");
-  const [loading, setLoading] = useState(false);
+  const [mutating, setMutating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Core Data States
-  const [accounts, setAccounts] = useState<AccountRow[]>([]);
-  const [journals, setJournals] = useState<JournalEntryRow[]>([]);
-  const [periods, setPeriods] = useState<AccountingPeriodRow[]>([]);
+  // Report Data States
   const [trialBalance, setTrialBalance] = useState<TrialBalanceData | null>(null);
   const [profitLoss, setProfitLoss] = useState<ProfitLossData | null>(null);
   const [balanceSheet, setBalanceSheet] = useState<BalanceSheetData | null>(null);
@@ -53,100 +63,94 @@ export default function AccountingPage() {
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [reversalTarget, setReversalTarget] = useState<JournalEntryRow | null>(null);
 
-  // Fetch Reports
+  const needAccounts = tab === "overview" || tab === "chart" || tab === "journals" || tab === "reports";
+  const needJournals = tab === "overview" || tab === "journals";
+  const needPeriods = tab === "overview" || tab === "periods";
+
+  const { data: accRes, isLoading: accLoading, refetch: refetchAcc } = useGetAccountsQuery(undefined, { skip: !needAccounts });
+  const { data: jRes, isLoading: jLoading, refetch: refetchJournals } = useGetJournalsQuery(undefined, { skip: !needJournals });
+  const { data: pRes, isLoading: pLoading, refetch: refetchPeriods } = useGetAccountingPeriodsQuery(undefined, { skip: !needPeriods });
+  const [triggerReport] = useLazyGetAccountingReportQuery();
+
+  const [createJournal] = useCreateJournalMutation();
+  const [reverseJournal] = useReverseJournalMutation();
+  const [createPeriod] = useCreateAccountingPeriodMutation();
+  const [closePeriod] = useCloseAccountingPeriodMutation();
+  const [reopenPeriod] = useReopenAccountingPeriodMutation();
+  const [createAccount] = useCreateAccountMutation();
+  const [submitReconciliation] = useSubmitBankReconciliationMutation();
+
+  const accounts = useMemo(
+    () => (accRes?.success && Array.isArray(accRes.data) ? (accRes.data as AccountRow[]) : []),
+    [accRes]
+  );
+  const journals = useMemo(
+    () => (jRes?.success && Array.isArray(jRes.data) ? (jRes.data as JournalEntryRow[]) : []),
+    [jRes]
+  );
+  const periods = useMemo(
+    () => (pRes?.success && Array.isArray(pRes.data) ? (pRes.data as AccountingPeriodRow[]) : []),
+    [pRes]
+  );
+  const loading = mutating || accLoading || jLoading || pLoading;
+
+  // Fetch Reports via RTK Query
   const fetchReports = useCallback(async (currentAccountId?: string) => {
     try {
       const accId = currentAccountId || selectedLedgerAccountId;
 
       if (reportType === "trial-balance" || tab === "overview") {
-        const res = await fetch("/api/v1/accounting/reports/trial-balance");
-        const json = await res.json();
-        if (json.success) setTrialBalance(json.data);
+        const json = await triggerReport("trial-balance").unwrap();
+        if (json.success) setTrialBalance(json.data as TrialBalanceData);
       }
-
       if (reportType === "profit-loss" || tab === "overview") {
-        const res = await fetch("/api/v1/accounting/reports/profit-loss");
-        const json = await res.json();
-        if (json.success) setProfitLoss(json.data);
+        const json = await triggerReport("profit-loss").unwrap();
+        if (json.success) setProfitLoss(json.data as ProfitLossData);
       }
-
       if (reportType === "balance-sheet" || tab === "overview") {
-        const res = await fetch("/api/v1/accounting/reports/balance-sheet");
-        const json = await res.json();
-        if (json.success) setBalanceSheet(json.data);
+        const json = await triggerReport("balance-sheet").unwrap();
+        if (json.success) setBalanceSheet(json.data as BalanceSheetData);
       }
-
       if (reportType === "ledger" && accId) {
-        const res = await fetch(`/api/v1/accounting/reports/ledger?accountId=${accId}`);
-        const json = await res.json();
-        if (json.success) setLedgerStatement(json.data);
+        const json = await triggerReport({ reportName: "ledger", accountId: accId }).unwrap();
+        if (json.success) setLedgerStatement(json.data as LedgerStatementData);
       }
-
       if (reportType === "ar-aging" || tab === "reports") {
-        const res = await fetch("/api/v1/accounting/reports/ar-aging");
-        const json = await res.json();
-        if (json.success) setArAging(json.data);
+        const json = await triggerReport("ar-aging").unwrap();
+        if (json.success) setArAging(json.data as ArAgingReportResult);
       }
-
       if (reportType === "ap-aging" || tab === "reports") {
-        const res = await fetch("/api/v1/accounting/reports/ap-aging");
-        const json = await res.json();
-        if (json.success) setApAging(json.data);
+        const json = await triggerReport("ap-aging").unwrap();
+        if (json.success) setApAging(json.data as ApAgingReportResult);
       }
-
       if (reportType === "cash-bank-reconciliation" || tab === "reports") {
-        const res = await fetch("/api/v1/accounting/reports/cash-bank-reconciliation");
-        const json = await res.json();
-        if (json.success) setCashBankRec(json.data);
+        const json = await triggerReport("cash-bank-reconciliation").unwrap();
+        if (json.success) setCashBankRec(json.data as CashBankReconciliationResult);
       }
     } catch (err: any) {
       console.error("Report fetch error:", err);
     }
-  }, [reportType, tab, selectedLedgerAccountId]);
-
-  // Main Data Fetcher
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      if (tab === "overview" || tab === "chart" || tab === "journals" || tab === "reports") {
-        const accRes = await fetch("/api/v1/accounting/accounts");
-        const accJson = await accRes.json();
-        if (accJson.success) {
-          const list: AccountRow[] = accJson.data || [];
-          setAccounts(list);
-          if (!selectedLedgerAccountId && list[0]?._id) {
-            setSelectedLedgerAccountId(list[0]._id);
-            fetchReports(list[0]._id);
-          }
-        }
-      }
-
-      if (tab === "overview" || tab === "journals") {
-        const jRes = await fetch("/api/v1/accounting/journals?limit=100");
-        const jJson = await jRes.json();
-        if (jJson.success) setJournals(jJson.data || []);
-      }
-
-      if (tab === "overview" || tab === "periods") {
-        const pRes = await fetch("/api/v1/accounting/periods");
-        const pJson = await pRes.json();
-        if (pJson.success) setPeriods(pJson.data || []);
-      }
-
-      if (tab === "reports" || tab === "overview") {
-        await fetchReports();
-      }
-    } catch (err: any) {
-      setErrorMsg(err.message || "Failed to load accounting data");
-    } finally {
-      setLoading(false);
-    }
-  }, [tab, selectedLedgerAccountId, fetchReports]);
+  }, [reportType, tab, selectedLedgerAccountId, triggerReport]);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    if (!selectedLedgerAccountId && accounts[0]?._id) {
+      setSelectedLedgerAccountId(accounts[0]._id);
+      void fetchReports(accounts[0]._id);
+    }
+  }, [accounts, selectedLedgerAccountId, fetchReports]);
+
+  useEffect(() => {
+    if (tab === "reports" || tab === "overview") {
+      void fetchReports();
+    }
+  }, [tab, fetchReports]);
+
+  const fetchData = async () => {
+    if (needAccounts) void refetchAcc();
+    if (needJournals) void refetchJournals();
+    if (needPeriods) void refetchPeriods();
+    if (tab === "reports" || tab === "overview") await fetchReports();
+  };
 
   // KPI Metrics Calculation
   const metrics = useMemo(() => {
@@ -173,115 +177,87 @@ export default function AccountingPage() {
 
   // Action Handlers
   const handleCreateJournal = async (journalData: any) => {
-    setLoading(true);
-    const res = await fetch("/api/v1/accounting/journals", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(journalData),
-    });
-    const json = await res.json();
-    setLoading(false);
-    if (!res.ok || !json.success) {
-      throw new Error(json.message || "Failed to post journal entry");
+    setMutating(true);
+    try {
+      const json = await createJournal(journalData).unwrap();
+      if (!json.success) throw new Error(json.message || "Failed to post journal entry");
+      setSuccessMsg("Journal entry posted successfully!");
+      void fetchData();
+    } finally {
+      setMutating(false);
     }
-    setSuccessMsg("Journal entry posted successfully!");
-    fetchData();
   };
 
   const handleReverseJournal = async (journalId: string, reason: string) => {
-    setLoading(true);
-    const res = await fetch(`/api/v1/accounting/journals/${journalId}/reverse`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reason }),
-    });
-    const json = await res.json();
-    setLoading(false);
-    if (!res.ok || !json.success) {
-      throw new Error(json.message || "Failed to reverse journal entry");
+    setMutating(true);
+    try {
+      const json = await reverseJournal({ id: journalId, reason }).unwrap();
+      if (!json.success) throw new Error(json.message || "Failed to reverse journal entry");
+      setSuccessMsg("Journal entry reversed successfully.");
+      void fetchData();
+    } finally {
+      setMutating(false);
     }
-    setSuccessMsg("Journal entry reversed successfully.");
-    fetchData();
   };
 
   const handleCreatePeriod = async (periodData: any) => {
-    setLoading(true);
-    const res = await fetch("/api/v1/accounting/periods", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(periodData),
-    });
-    const json = await res.json();
-    setLoading(false);
-    if (!res.ok || !json.success) {
-      throw new Error(json.message || "Failed to create accounting period");
+    setMutating(true);
+    try {
+      const json = await createPeriod(periodData).unwrap();
+      if (!json.success) throw new Error(json.message || "Failed to create accounting period");
+      setSuccessMsg("Accounting period created.");
+      void fetchData();
+    } finally {
+      setMutating(false);
     }
-    setSuccessMsg("Accounting period created.");
-    fetchData();
   };
 
   const handleClosePeriod = async (periodId: string) => {
     if (!confirm("Are you sure you want to close this accounting period? All posting dates within this period will be locked.")) {
       return;
     }
-    setLoading(true);
+    setMutating(true);
     try {
-      const res = await fetch(`/api/v1/accounting/periods/${periodId}/close`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notes: "Closed via accounting console" }),
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.message || "Failed to close accounting period");
-      }
+      const json = await closePeriod(periodId).unwrap();
+      if (!json.success) throw new Error(json.message || "Failed to close accounting period");
       setSuccessMsg("Accounting period closed.");
-      fetchData();
+      void fetchData();
     } catch (err: any) {
-      setErrorMsg(err.message);
+      setErrorMsg(err?.data?.message || err.message);
     } finally {
-      setLoading(false);
+      setMutating(false);
     }
   };
 
   const handleReopenPeriod = async (periodId: string) => {
-    setLoading(true);
+    setMutating(true);
     try {
-      const res = await fetch(`/api/v1/accounting/periods/${periodId}/reopen`, {
-        method: "POST",
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.message || "Failed to reopen accounting period");
-      }
+      const json = await reopenPeriod(periodId).unwrap();
+      if (!json.success) throw new Error(json.message || "Failed to reopen accounting period");
       setSuccessMsg("Accounting period reopened.");
-      fetchData();
+      void fetchData();
     } catch (err: any) {
-      setErrorMsg(err.message);
+      setErrorMsg(err?.data?.message || err.message);
     } finally {
-      setLoading(false);
+      setMutating(false);
     }
   };
 
   const handleCreateAccount = async (accountData: any) => {
-    setLoading(true);
-    const res = await fetch("/api/v1/accounting/accounts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(accountData),
-    });
-    const json = await res.json();
-    setLoading(false);
-    if (!res.ok || !json.success) {
-      throw new Error(json.message || "Failed to create account");
+    setMutating(true);
+    try {
+      const json = await createAccount(accountData).unwrap();
+      if (!json.success) throw new Error(json.message || "Failed to create account");
+      setSuccessMsg("Account added to Chart of Accounts.");
+      void fetchData();
+    } finally {
+      setMutating(false);
     }
-    setSuccessMsg("Account added to Chart of Accounts.");
-    fetchData();
   };
 
   const handleSelectLedgerAccount = (accountId: string) => {
     setSelectedLedgerAccountId(accountId);
-    fetchReports(accountId);
+    void fetchReports(accountId);
   };
 
   const handleRecordReconciliation = async (
@@ -289,23 +265,16 @@ export default function AccountingPage() {
     statementEndingBalance: number,
     notes?: string
   ) => {
-    setLoading(true);
+    setMutating(true);
     try {
-      const res = await fetch("/api/v1/accounting/reports/cash-bank-reconciliation", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accountId, statementEndingBalance, notes }),
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.message || "Failed to record reconciliation statement");
-      }
+      const json = await submitReconciliation({ accountId, statementEndingBalance, notes }).unwrap();
+      if (!json.success) throw new Error(json.message || "Failed to record reconciliation statement");
       setSuccessMsg("Reconciliation statement recorded successfully.");
       await fetchReports();
     } catch (err: any) {
-      setErrorMsg(err.message);
+      setErrorMsg(err?.data?.message || err.message);
     } finally {
-      setLoading(false);
+      setMutating(false);
     }
   };
 

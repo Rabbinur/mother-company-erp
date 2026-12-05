@@ -1,7 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { X, Plus, Trash2, ShoppingCart, AlertCircle, AlertTriangle, ShieldCheck } from "lucide-react";
+import {
+  useGetAvailableSalesProductsQuery,
+  useCreateSalesOrderMutation,
+} from "@/redux/services/orderApi";
+import { useGetFieldSalesCustomerAccountQuery } from "@/redux/services/customerApi";
 
 interface CustomerOption {
   _id: string;
@@ -44,8 +49,6 @@ export function SalesOrderFormModal({
 }: SalesOrderFormModalProps) {
   const [customerId, setCustomerId] = useState("");
   const [warehouseId, setWarehouseId] = useState(warehouses[0]?._id || "");
-  const [customerAccount, setCustomerAccount] = useState<any>(null);
-  const [availableProducts, setAvailableProducts] = useState<ProductOption[]>([]);
   const [items, setItems] = useState<
     Array<{
       productId: string;
@@ -56,34 +59,20 @@ export function SalesOrderFormModal({
     }>
   >([{ productId: "", variantId: "", quantity: 1, price: 0, available: 0 }]);
   const [notes, setNotes] = useState("");
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (warehouseId) {
-      const q = dealershipId ? `?dealershipId=${dealershipId}&warehouseId=${warehouseId}` : `?warehouseId=${warehouseId}`;
-      fetch(`/api/v1/sales/products/available${q}`)
-        .then((res) => res.json())
-        .then((json) => {
-          if (json.data) setAvailableProducts(json.data);
-        })
-        .catch(console.error);
-    }
-  }, [warehouseId, dealershipId]);
+  const { data: availData } = useGetAvailableSalesProductsQuery(
+    { warehouseId, dealershipId },
+    { skip: !warehouseId }
+  );
+  const { data: accountData } = useGetFieldSalesCustomerAccountQuery(
+    { id: customerId, dealershipId },
+    { skip: !customerId }
+  );
+  const [createSalesOrder, { isLoading: loading }] = useCreateSalesOrderMutation();
 
-  useEffect(() => {
-    if (customerId) {
-      const q = dealershipId ? `?dealershipId=${dealershipId}` : "";
-      fetch(`/api/v1/sales/customers/${customerId}/account${q}`)
-        .then((res) => res.json())
-        .then((json) => {
-          if (json.data) setCustomerAccount(json.data);
-        })
-        .catch(console.error);
-    } else {
-      setCustomerAccount(null);
-    }
-  }, [customerId, dealershipId]);
+  const availableProducts: ProductOption[] = (availData?.data as ProductOption[]) || [];
+  const customerAccount: any = customerId ? accountData?.data ?? null : null;
 
   if (!isOpen) return null;
 
@@ -137,35 +126,25 @@ export function SalesOrderFormModal({
     const valid = items.filter((it) => it.productId && it.variantId && it.quantity > 0);
     if (!valid.length) return setError("Please add at least one line item.");
 
-    setLoading(true);
     setError(null);
 
     try {
-      const res = await fetch("/api/v1/sales/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerId,
-          warehouseId,
-          dealershipId: dealershipId || undefined,
-          notes: notes.trim() || undefined,
-          items: valid.map((it) => ({
-            productId: it.productId,
-            variantId: it.variantId,
-            quantity: it.quantity,
-          })),
-        }),
-      });
-
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || json.message || "Failed to create order");
+      await createSalesOrder({
+        customerId,
+        warehouseId,
+        dealershipId: dealershipId || undefined,
+        notes: notes.trim() || undefined,
+        items: valid.map((it) => ({
+          productId: it.productId,
+          variantId: it.variantId,
+          quantity: it.quantity,
+        })),
+      }).unwrap();
 
       onSuccess();
       onClose();
     } catch (err: any) {
-      setError(err.message || "Failed to create order");
-    } finally {
-      setLoading(false);
+      setError(err?.data?.error || err?.data?.message || err?.message || "Failed to create order");
     }
   };
 

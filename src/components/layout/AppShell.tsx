@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { useRouter, usePathname } from "next/navigation";
+import { useGetMeQuery } from "@/redux/services/authApi";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -12,49 +13,31 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const [user, setUser] = useState<{
-    name: string;
-    role: string;
-    email: string;
-  } | null>(null);
-  const [loading, setLoading] = useState(true);
-
   const isAuthPage = pathname === "/login" || pathname === "/setup";
 
+  const { data: meData, isLoading, isError } = useGetMeQuery(undefined, {
+    skip: isAuthPage,
+  });
+
+  const user =
+    meData?.success && meData.data
+      ? "user" in meData.data
+        ? meData.data.user
+        : meData.data
+      : null;
+
   useEffect(() => {
-    if (isAuthPage) {
-      setLoading(false);
-      return;
+    if (isAuthPage || isLoading) return;
+    if (isError || (meData && !user)) {
+      router.push("/login");
     }
-
-    const checkAuth = async () => {
-      try {
-        const res = await fetch("/api/v1/auth/me");
-        if (res.status === 401) {
-          router.push("/login");
-          return;
-        }
-        const json = await res.json();
-        if (json.success && json.data?.user) {
-          setUser(json.data.user);
-        } else {
-          router.push("/login");
-        }
-      } catch {
-        router.push("/login");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    checkAuth();
-  }, [pathname, isAuthPage, router]);
+  }, [isAuthPage, isLoading, isError, meData, user, router]);
 
   if (isAuthPage) {
     return <main className="min-h-screen bg-slate-50">{children}</main>;
   }
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <div className="flex flex-col items-center gap-3">

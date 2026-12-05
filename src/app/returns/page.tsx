@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { ReturnsHeader } from "@/components/returns/ReturnsHeader";
 import { ReturnsKpiCards } from "@/components/returns/ReturnsKpiCards";
 import { SalesReturnTable, SalesReturnSummary } from "@/components/returns/SalesReturnTable";
@@ -10,13 +10,16 @@ import { CreateSalesReturnModal } from "@/components/returns/CreateSalesReturnMo
 import { InspectReturnModal } from "@/components/returns/InspectReturnModal";
 import { ProcessRefundModal } from "@/components/returns/ProcessRefundModal";
 import { CreateClaimModal } from "@/components/returns/CreateClaimModal";
+import {
+  useGetSalesReturnsQuery,
+  useGetPurchaseReturnsQuery,
+  useGetClaimsQuery,
+  usePurchaseReturnActionMutation,
+  useClaimActionMutation,
+} from "@/redux/services/operationsApi";
 
 export default function ReturnsDashboardPage() {
   const [activeTab, setActiveTab] = useState<"sales" | "purchases" | "claims">("sales");
-  const [salesReturns, setSalesReturns] = useState<SalesReturnSummary[]>([]);
-  const [purchaseReturns, setPurchaseReturns] = useState<PurchaseReturnSummary[]>([]);
-  const [claims, setClaims] = useState<ClaimSummary[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
 
   // Modals state
   const [isCreateSalesModalOpen, setIsCreateSalesModalOpen] = useState(false);
@@ -24,32 +27,37 @@ export default function ReturnsDashboardPage() {
   const [inspectReturn, setInspectReturn] = useState<SalesReturnSummary | null>(null);
   const [refundReturn, setRefundReturn] = useState<SalesReturnSummary | null>(null);
 
-  const fetchData = async () => {
-    try {
-      setIsLoading(true);
-      if (activeTab === "sales") {
-        const res = await fetch("/api/v1/returns/sales");
-        const json = await res.json();
-        if (json.success) setSalesReturns(json.data || []);
-      } else if (activeTab === "purchases") {
-        const res = await fetch("/api/v1/returns/purchases");
-        const json = await res.json();
-        if (json.success) setPurchaseReturns(json.data || []);
-      } else {
-        const res = await fetch("/api/v1/claims");
-        const json = await res.json();
-        if (json.success) setClaims(json.data || []);
-      }
-    } catch (err) {
-      console.error("Failed to load returns data:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const { data: sRes, isLoading: sLoading, isFetching: sFetching, refetch: refetchSales } = useGetSalesReturnsQuery(undefined, { skip: activeTab !== "sales" });
+  const { data: pRes, isLoading: pLoading, isFetching: pFetching, refetch: refetchPurchases } = useGetPurchaseReturnsQuery(undefined, { skip: activeTab !== "purchases" });
+  const { data: cRes, isLoading: cLoading, isFetching: cFetching, refetch: refetchClaims } = useGetClaimsQuery(undefined, { skip: activeTab !== "claims" });
 
-  useEffect(() => {
-    fetchData();
-  }, [activeTab]);
+  const [purchaseReturnAction] = usePurchaseReturnActionMutation();
+  const [claimAction] = useClaimActionMutation();
+
+  const salesReturns = useMemo(
+    () => (sRes?.success && Array.isArray(sRes.data) ? (sRes.data as SalesReturnSummary[]) : []),
+    [sRes]
+  );
+  const purchaseReturns = useMemo(
+    () => (pRes?.success && Array.isArray(pRes.data) ? (pRes.data as PurchaseReturnSummary[]) : []),
+    [pRes]
+  );
+  const claims = useMemo(
+    () => (cRes?.success && Array.isArray(cRes.data) ? (cRes.data as ClaimSummary[]) : []),
+    [cRes]
+  );
+  const isLoading =
+    activeTab === "sales"
+      ? sLoading || sFetching
+      : activeTab === "purchases"
+      ? pLoading || pFetching
+      : cLoading || cFetching;
+
+  const fetchData = () => {
+    if (activeTab === "sales") void refetchSales();
+    else if (activeTab === "purchases") void refetchPurchases();
+    else void refetchClaims();
+  };
 
   // KPIs calculation
   const pendingInspections = salesReturns.filter(
@@ -68,14 +76,9 @@ export default function ReturnsDashboardPage() {
   const handleDispatchPurchaseReturn = async (ret: PurchaseReturnSummary) => {
     if (!confirm(`Dispatch inventory for supplier return ${ret.returnNumber}?`)) return;
     try {
-      const res = await fetch(`/api/v1/returns/purchases/${ret._id}/dispatch`, {
-        method: "POST",
-      });
-      const json = await res.json();
-      if (!res.ok) alert(json.message || "Failed to dispatch return");
-      else fetchData();
+      await purchaseReturnAction({ id: ret._id, action: "dispatch" }).unwrap();
     } catch (err: any) {
-      alert(err.message || "Dispatch error");
+      alert(err?.data?.message || err.message || "Dispatch error");
     }
   };
 
@@ -86,19 +89,16 @@ export default function ReturnsDashboardPage() {
     );
     if (!amountStr) return;
     try {
-      const res = await fetch(`/api/v1/returns/purchases/${ret._id}/settle`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      await purchaseReturnAction({
+        id: ret._id,
+        action: "settle",
+        body: {
           settledAmount: Number(amountStr),
           creditNoteNumber: "CN-AUTO-" + Date.now(),
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) alert(json.message || "Failed to settle return");
-      else fetchData();
+        },
+      }).unwrap();
     } catch (err: any) {
-      alert(err.message || "Settlement error");
+      alert(err?.data?.message || err.message || "Settlement error");
     }
   };
 
@@ -109,16 +109,13 @@ export default function ReturnsDashboardPage() {
     );
     if (!amountStr) return;
     try {
-      const res = await fetch(`/api/v1/claims/${claim._id}/approve`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ approvedAmount: Number(amountStr) }),
-      });
-      const json = await res.json();
-      if (!res.ok) alert(json.message || "Failed to approve claim");
-      else fetchData();
+      await claimAction({
+        id: claim._id,
+        action: "approve",
+        body: { approvedAmount: Number(amountStr) },
+      }).unwrap();
     } catch (err: any) {
-      alert(err.message || "Approval error");
+      alert(err?.data?.message || err.message || "Approval error");
     }
   };
 
@@ -129,16 +126,13 @@ export default function ReturnsDashboardPage() {
     );
     if (!amountStr) return;
     try {
-      const res = await fetch(`/api/v1/claims/${claim._id}/settle`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ settledAmount: Number(amountStr) }),
-      });
-      const json = await res.json();
-      if (!res.ok) alert(json.message || "Failed to settle claim");
-      else fetchData();
+      await claimAction({
+        id: claim._id,
+        action: "settle",
+        body: { settledAmount: Number(amountStr) },
+      }).unwrap();
     } catch (err: any) {
-      alert(err.message || "Settlement error");
+      alert(err?.data?.message || err.message || "Settlement error");
     }
   };
 

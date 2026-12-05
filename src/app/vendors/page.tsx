@@ -15,6 +15,7 @@ import {
   Pagination,
 } from "@/components/shared";
 import { useDataQuery } from "@/hooks/useDataQuery";
+import { useCreateVendorMutation } from "@/redux/services/procurementApi";
 
 interface VendorItem {
   _id: string;
@@ -47,7 +48,7 @@ export default function VendorsPage() {
     taxVatNumber: "",
     openingBalance: "0",
   });
-  const [saving, setSaving] = useState(false);
+  const [createVendor, { isLoading: saving }] = useCreateVendorMutation();
   const [formError, setFormError] = useState("");
 
   // Reusable Query Hook
@@ -76,21 +77,15 @@ export default function VendorsPage() {
 
   const handleCreateVendor = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setFormError("");
 
     try {
-      const res = await fetch("/api/v1/vendors", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-          openingBalance: parseFloat(formData.openingBalance) || 0,
-        }),
-      });
+      const json = await createVendor({
+        ...formData,
+        openingBalance: parseFloat(formData.openingBalance) || 0,
+      }).unwrap();
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      if (!json.success) {
         throw new Error(json.message || "Failed to create vendor");
       }
 
@@ -106,9 +101,10 @@ export default function VendorsPage() {
       });
       await refetch();
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : "Error creating vendor");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error creating vendor");
+      setFormError(msg);
     }
   };
 

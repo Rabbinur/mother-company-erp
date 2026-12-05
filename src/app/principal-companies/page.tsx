@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { Briefcase, Plus, Search, AlertCircle, CheckCircle2 } from "lucide-react";
 import {
   PrincipalCompanyTable,
@@ -10,10 +10,14 @@ import {
   PrincipalCompanyModal,
   type PrincipalCompanyFormData,
 } from "@/components/principal-companies/PrincipalCompanyModal";
+import {
+  useGetPrincipalCompaniesQuery,
+  useCreatePrincipalCompanyMutation,
+  useUpdatePrincipalCompanyMutation,
+  useDeletePrincipalCompanyMutation,
+} from "@/redux/services/customerApi";
 
 export default function PrincipalCompaniesPage() {
-  const [companies, setCompanies] = useState<PrincipalCompany[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [error, setError] = useState<string | null>(null);
@@ -23,32 +27,21 @@ export default function PrincipalCompaniesPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [selectedCompany, setSelectedCompany] = useState<PrincipalCompany | null>(null);
-  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    fetchCompanies();
-  }, [search, statusFilter]);
+  const { data: res, isLoading, isFetching } = useGetPrincipalCompaniesQuery({
+    search: search || undefined,
+    status: statusFilter !== "all" ? statusFilter : undefined,
+  });
+  const [createCompany, { isLoading: creating }] = useCreatePrincipalCompanyMutation();
+  const [updateCompany, { isLoading: updating }] = useUpdatePrincipalCompanyMutation();
+  const [deleteCompany] = useDeletePrincipalCompanyMutation();
 
-  const fetchCompanies = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const params = new URLSearchParams();
-      if (search) params.append("search", search);
-      if (statusFilter !== "all") params.append("status", statusFilter);
-
-      const res = await fetch(`/api/v1/principal-companies?${params.toString()}`);
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.message || "Failed to fetch principal companies");
-      }
-      setCompanies(json.data || []);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error fetching principal companies");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const companies = useMemo(
+    () => (res?.success && Array.isArray(res.data) ? (res.data as PrincipalCompany[]) : []),
+    [res]
+  );
+  const loading = isLoading || isFetching;
+  const saving = creating || updating;
 
   const handleOpenCreate = () => {
     setIsEditing(false);
@@ -64,33 +57,28 @@ export default function PrincipalCompaniesPage() {
 
   const handleSave = async (data: PrincipalCompanyFormData) => {
     try {
-      setSaving(true);
       setError(null);
       setSuccess(null);
 
-      const url = isEditing && selectedCompany
-        ? `/api/v1/principal-companies/${selectedCompany._id}`
-        : "/api/v1/principal-companies";
-      const method = isEditing ? "PUT" : "POST";
+      const json =
+        isEditing && selectedCompany
+          ? await updateCompany({
+              id: selectedCompany._id,
+              body: data as unknown as Record<string, unknown>,
+            }).unwrap()
+          : await createCompany(data as unknown as Record<string, unknown>).unwrap();
 
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      if (!json.success) {
         throw new Error(json.message || `Failed to ${isEditing ? "update" : "create"} company`);
       }
 
       setSuccess(`Principal company ${isEditing ? "updated" : "created"} successfully`);
       setModalOpen(false);
-      fetchCompanies();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error saving principal company");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error saving principal company");
+      setError(msg);
     }
   };
 
@@ -102,19 +90,17 @@ export default function PrincipalCompaniesPage() {
     try {
       setError(null);
       setSuccess(null);
-      const res = await fetch(`/api/v1/principal-companies/${id}`, {
-        method: "DELETE",
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      const json = await deleteCompany(id).unwrap();
+      if (!json.success) {
         throw new Error(json.message || "Failed to delete company");
       }
 
       setSuccess("Principal company removed successfully");
-      fetchCompanies();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error deleting principal company");
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error deleting principal company");
+      setError(msg);
     }
   };
 

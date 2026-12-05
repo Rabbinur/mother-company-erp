@@ -2,6 +2,12 @@
 
 import React, { useState, useEffect } from "react";
 import { X, Truck, Check, AlertCircle } from "lucide-react";
+import {
+  useGetDeliveryVehiclesQuery,
+  useGetDeliveryMenQuery,
+  useCreateDispatchMutation,
+} from "@/redux/services/operationsApi";
+import { useGetSalesOrdersQuery } from "@/redux/services/orderApi";
 
 interface CreateDispatchModalProps {
   isOpen: boolean;
@@ -10,38 +16,29 @@ interface CreateDispatchModalProps {
 }
 
 export function CreateDispatchModal({ isOpen, onClose, onSuccess }: CreateDispatchModalProps) {
-  const [warehouses, setWarehouses] = useState<any[]>([]);
-  const [vehicles, setVehicles] = useState<any[]>([]);
-  const [deliverymen, setDeliverymen] = useState<any[]>([]);
-  const [confirmedOrders, setConfirmedOrders] = useState<any[]>([]);
+  const { data: vehData } = useGetDeliveryVehiclesQuery(undefined, { skip: !isOpen });
+  const { data: dmanData } = useGetDeliveryMenQuery(undefined, { skip: !isOpen });
+  const { data: ordData } = useGetSalesOrdersQuery(
+    { status: "CONFIRMED", limit: 50 },
+    { skip: !isOpen }
+  );
+  const [createDispatch, { isLoading: isSubmitting }] = useCreateDispatchMutation();
+
+  const vehicles: any[] = vehData?.data || [];
+  const deliverymen: any[] = dmanData?.data || [];
+  const confirmedOrders: any[] = (ordData?.data as any)?.orders || (Array.isArray(ordData?.data) ? ordData.data : []);
 
   const [selectedWarehouse, setSelectedWarehouse] = useState("");
   const [selectedVehicle, setSelectedVehicle] = useState("");
   const [selectedDeliveryman, setSelectedDeliveryman] = useState("");
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isOpen) return;
-
-    // Fetch initial options
-    Promise.all([
-      fetch("/api/v1/delivery/vehicles").then((r) => r.json()),
-      fetch("/api/v1/delivery/deliverymen").then((r) => r.json()),
-      fetch("/api/v1/sales/orders?status=CONFIRMED&limit=50").then((r) => r.json()),
-    ]).then(([vehData, dmanData, ordData]) => {
-      if (vehData?.data) setVehicles(vehData.data);
-      if (dmanData?.data) setDeliverymen(dmanData.data);
-      if (ordData?.data?.orders) {
-        setConfirmedOrders(ordData.data.orders);
-        if (ordData.data.orders.length > 0) {
-          const wId = ordData.data.orders[0].warehouseId?._id || ordData.data.orders[0].warehouseId;
-          setSelectedWarehouse(String(wId));
-        }
-      }
-    });
-  }, [isOpen]);
+    if (!isOpen || selectedWarehouse || confirmedOrders.length === 0) return;
+    const wId = confirmedOrders[0].warehouseId?._id || confirmedOrders[0].warehouseId;
+    if (wId) setSelectedWarehouse(String(wId));
+  }, [isOpen, selectedWarehouse, confirmedOrders]);
 
   if (!isOpen) return null;
 
@@ -62,30 +59,20 @@ export function CreateDispatchModal({ isOpen, onClose, onSuccess }: CreateDispat
       return;
     }
 
-    setIsSubmitting(true);
     setError(null);
 
     try {
-      const res = await fetch("/api/v1/delivery/dispatches", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          warehouseId: selectedWarehouse,
-          vehicleId: selectedVehicle || undefined,
-          deliverymanId: selectedDeliveryman || undefined,
-          orderIds: selectedOrderIds,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to create dispatch");
+      const data = await createDispatch({
+        warehouseId: selectedWarehouse,
+        vehicleId: selectedVehicle || undefined,
+        deliverymanId: selectedDeliveryman || undefined,
+        orderIds: selectedOrderIds,
+      }).unwrap();
 
       onSuccess(data.data);
       onClose();
     } catch (err: any) {
-      setError(err.message || "An error occurred");
-    } finally {
-      setIsSubmitting(false);
+      setError(err?.data?.message || err?.message || "Failed to create dispatch");
     }
   };
 

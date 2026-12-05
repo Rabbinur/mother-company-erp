@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import {
   ShoppingCart,
   Plus,
@@ -15,6 +15,14 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { formatCurrency, formatShortDate, formatDate } from "@/lib/utils";
+import {
+  useGetOrdersQuery,
+  useCreateOrderMutation,
+  useFulfillOrderMutation,
+  useCancelOrderMutation,
+} from "@/redux/services/orderApi";
+import { useGetCustomersQuery } from "@/redux/services/customerApi";
+import { useGetProductsQuery } from "@/redux/services/productApi";
 
 interface OrderItem {
   _id: string;
@@ -50,26 +58,8 @@ interface OrderItem {
 }
 
 export default function OrdersPage() {
-  const [orders, setOrders] = useState<OrderItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-  const [customers, setCustomers] = useState<
-    Array<{ _id: string; shopName: string; name: string; phone: string; currentReceivable: number }>
-  >([]);
-  const [products, setProducts] = useState<
-    Array<{
-      _id: string;
-      name: string;
-      variants: Array<{
-        _id: string;
-        variantName: string;
-        sku: string;
-        customerPrice: number;
-        retailPrice: number;
-      }>;
-    }>
-  >([]);
 
   // Create Modal State
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -84,54 +74,50 @@ export default function OrdersPage() {
       price: number;
     }>
   >([]);
-  const [saving, setSaving] = useState(false);
   const [createError, setCreateError] = useState("");
 
   // Invoice Print Modal State
   const [printOrder, setPrintOrder] = useState<OrderItem | null>(null);
 
-  useEffect(() => {
-    fetchOrders();
-    fetchCustomers();
-    fetchProducts();
-  }, [search, statusFilter]);
+  const {
+    data: ordersRes,
+    isLoading,
+    isFetching,
+    refetch: fetchOrders,
+  } = useGetOrdersQuery({
+    search: search || undefined,
+    status: statusFilter || undefined,
+  });
+  const { data: customersRes } = useGetCustomersQuery();
+  const { data: productsRes } = useGetProductsQuery();
 
-  const fetchOrders = async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams();
-      if (search) params.append("search", search);
-      if (statusFilter) params.append("status", statusFilter);
+  const [createOrder, { isLoading: saving }] = useCreateOrderMutation();
+  const [fulfillOrder] = useFulfillOrderMutation();
+  const [cancelOrder] = useCancelOrderMutation();
 
-      const res = await fetch(`/api/v1/orders?${params.toString()}`);
-      const json = await res.json();
-      if (json.success) setOrders(json.data || []);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchCustomers = async () => {
-    try {
-      const res = await fetch("/api/v1/customers");
-      const json = await res.json();
-      if (json.success) setCustomers(json.data || []);
-    } catch {
-      // ignore
-    }
-  };
-
-  const fetchProducts = async () => {
-    try {
-      const res = await fetch("/api/v1/products");
-      const json = await res.json();
-      if (json.success) setProducts(json.data || []);
-    } catch {
-      // ignore
-    }
-  };
+  const orders = useMemo(
+    () => (ordersRes?.success && Array.isArray(ordersRes.data) ? (ordersRes.data as OrderItem[]) : []),
+    [ordersRes]
+  );
+  const customers = useMemo(
+    () =>
+      customersRes?.success && Array.isArray(customersRes.data)
+        ? (customersRes.data as Array<{ _id: string; shopName: string; name: string; phone: string; currentReceivable: number }>)
+        : [],
+    [customersRes]
+  );
+  const products = useMemo(
+    () =>
+      productsRes?.success && Array.isArray(productsRes.data)
+        ? (productsRes.data as Array<{
+            _id: string;
+            name: string;
+            variants: Array<{ _id: string; variantName: string; sku: string; customerPrice: number; retailPrice: number }>;
+          }>)
+        : [],
+    [productsRes]
+  );
+  const loading = isLoading || isFetching;
 
   const handleAddLineItem = () => {
     if (products.length === 0) return;
@@ -156,26 +142,20 @@ export default function OrdersPage() {
       setCreateError("Customer and items are required");
       return;
     }
-    setSaving(true);
     setCreateError("");
 
     try {
-      const res = await fetch("/api/v1/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerId: selectedCustomerId,
-          items: lineItems.map((l) => ({
-            productId: l.productId,
-            variantId: l.variantId,
-            quantity: l.quantity,
-          })),
-          autoConfirmAndReserve: true,
-        }),
-      });
+      const json = await createOrder({
+        customerId: selectedCustomerId,
+        items: lineItems.map((l) => ({
+          productId: l.productId,
+          variantId: l.variantId,
+          quantity: l.quantity,
+        })),
+        autoConfirmAndReserve: true,
+      }).unwrap();
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      if (!json.success) {
         throw new Error(json.message || "Failed to create order");
       }
 
@@ -184,9 +164,10 @@ export default function OrdersPage() {
       setSelectedCustomerId("");
       fetchOrders();
     } catch (err: unknown) {
-      setCreateError(err instanceof Error ? err.message : "Error creating order");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error creating order");
+      setCreateError(msg);
     }
   };
 
@@ -195,8 +176,7 @@ export default function OrdersPage() {
       return;
     }
     try {
-      const res = await fetch(`/api/v1/orders/${orderId}/fulfill`, { method: "POST" });
-      const json = await res.json();
+      const json = await fulfillOrder(orderId).unwrap();
       if (json.success) {
         fetchOrders();
       } else {
@@ -212,12 +192,7 @@ export default function OrdersPage() {
     if (!reason) return;
 
     try {
-      const res = await fetch(`/api/v1/orders/${orderId}/cancel`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason }),
-      });
-      const json = await res.json();
+      const json = await cancelOrder({ id: orderId, reason }).unwrap();
       if (json.success) {
         fetchOrders();
       } else {

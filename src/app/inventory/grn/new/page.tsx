@@ -1,46 +1,30 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useMemo } from "react";
 import { GrnHeader } from "@/components/grn/GrnHeader";
 import { GrnManualEntryForm } from "@/components/grn/GrnManualEntryForm";
+import { useGetVendorsQuery } from "@/redux/services/procurementApi";
+import { useGetWarehousesQuery } from "@/redux/services/inventoryApi";
+import { useGetPrincipalCompaniesQuery } from "@/redux/services/customerApi";
 
 export default function NewGrnPage() {
-  const [suppliers, setSuppliers] = useState<any[]>([]);
-  const [warehouses, setWarehouses] = useState<any[]>([]);
-  const [principalCompanies, setPrincipalCompanies] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: vRes, isLoading: vLoading } = useGetVendorsQuery();
+  const { data: wRes, isLoading: wLoading } = useGetWarehousesQuery();
+  const { data: pRes, isLoading: pLoading } = useGetPrincipalCompaniesQuery();
 
-  useEffect(() => {
-    async function loadFormData() {
-      try {
-        const [vRes, wRes, pRes] = await Promise.all([
-          fetch("/api/v1/vendors"),
-          fetch("/api/v1/warehouses"),
-          fetch("/api/v1/principal-companies").catch(() => null),
-        ]);
-
-        if (vRes.ok) {
-          const vData = await vRes.json();
-          setSuppliers(vData.data?.vendors || vData.data || []);
-        }
-
-        if (wRes.ok) {
-          const wData = await wRes.json();
-          setWarehouses(wData.data?.warehouses || wData.data || []);
-        }
-
-        if (pRes && pRes.ok) {
-          const pData = await pRes.json();
-          setPrincipalCompanies(pData.data?.principalCompanies || pData.data || []);
-        }
-      } catch (err) {
-        console.error("Failed to load options for GRN form:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadFormData();
-  }, []);
+  const suppliers = useMemo(() => {
+    const raw = vRes?.data as { vendors?: any[] } | any[] | undefined;
+    return Array.isArray(raw) ? raw : raw?.vendors || [];
+  }, [vRes]);
+  const warehouses = useMemo(() => {
+    const raw = wRes?.data as { warehouses?: any[] } | any[] | undefined;
+    return Array.isArray(raw) ? raw : raw?.warehouses || [];
+  }, [wRes]);
+  const principalCompanies = useMemo(() => {
+    const raw = pRes?.data as { principalCompanies?: any[] } | any[] | undefined;
+    return Array.isArray(raw) ? raw : raw?.principalCompanies || [];
+  }, [pRes]);
+  const loading = vLoading || wLoading || pLoading;
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6">

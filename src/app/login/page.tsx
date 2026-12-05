@@ -3,59 +3,49 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShieldCheck, Lock, Mail, ArrowRight, Sparkles } from "lucide-react";
+import { useLoginMutation, useInitializeSetupMutation } from "@/redux/services/authApi";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("admin@mothercompany.com");
   const [password, setPassword] = useState("Admin@123456");
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [setupMode, setSetupMode] = useState(false);
   const [setupSuccess, setSetupSuccess] = useState("");
+  const [login, { isLoading: loggingIn }] = useLoginMutation();
+  const [initializeSetup, { isLoading: settingUp }] = useInitializeSetupMutation();
+  const loading = loggingIn || settingUp;
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError("");
 
     try {
-      const res = await fetch("/api/v1/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      const data = await login({ email, password }).unwrap();
+      if (!data.success) {
         throw new Error(data.message || "Invalid email or password");
       }
 
       router.push("/dashboard");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Login failed");
-    } finally {
-      setLoading(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Login failed");
+      setError(msg);
     }
   };
 
   const handleInitializeSetup = async () => {
-    setLoading(true);
     setError("");
     setSetupSuccess("");
 
     try {
-      const res = await fetch("/api/v1/auth/setup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: "Super Administrator",
-          email: "admin@mothercompany.com",
-          password: "Admin@123456",
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      const data = await initializeSetup({
+        name: "Super Administrator",
+        email: "admin@mothercompany.com",
+        password: "Admin@123456",
+      }).unwrap();
+      if (!data.success) {
         throw new Error(data.message || "Setup already initialized");
       }
 
@@ -64,9 +54,10 @@ export default function LoginPage() {
       );
       setSetupMode(false);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Setup initialization failed");
-    } finally {
-      setLoading(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Setup initialization failed");
+      setError(msg);
     }
   };
 

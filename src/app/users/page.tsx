@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { UserCog, Plus, Search, Shield, Check, X, Lock, Mail } from "lucide-react";
 import { formatShortDate } from "@/lib/utils";
+import {
+  useGetUsersQuery,
+  useGetRolesQuery,
+  useCreateUserMutation,
+} from "@/redux/services/customerApi";
 
 export default function UsersPage() {
-  const [users, setUsers] = useState<any[]>([]);
-  const [roles, setRoles] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
   // Modal State
@@ -17,52 +19,31 @@ export default function UsersPage() {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("sales_staff");
   const [phone, setPhone] = useState("");
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    fetchUsers();
-    fetchRoles();
-  }, [search]);
+  const { data: usersRes, isLoading, isFetching } = useGetUsersQuery({
+    search: search || undefined,
+  });
+  const { data: rolesRes } = useGetRolesQuery();
+  const [createUser, { isLoading: saving }] = useCreateUserMutation();
 
-  const fetchUsers = async () => {
-    try {
-      setLoading(true);
-      const params = search ? `?search=${encodeURIComponent(search)}` : "";
-      const res = await fetch(`/api/v1/users${params}`);
-      const json = await res.json();
-      if (json.success) setUsers(json.data || []);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchRoles = async () => {
-    try {
-      const res = await fetch("/api/v1/roles");
-      const json = await res.json();
-      if (json.success) setRoles(json.data?.roles || []);
-    } catch {
-      // ignore
-    }
-  };
+  const users = useMemo(
+    () => (usersRes?.success && Array.isArray(usersRes.data) ? (usersRes.data as any[]) : []),
+    [usersRes]
+  );
+  const roles = useMemo(() => {
+    const d = rolesRes?.data as { roles?: any[] } | undefined;
+    return rolesRes?.success && Array.isArray(d?.roles) ? d.roles : [];
+  }, [rolesRes]);
+  const loading = isLoading || isFetching;
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setError("");
 
     try {
-      const res = await fetch("/api/v1/users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, role, phone }),
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      const json = await createUser({ name, email, password, role, phone }).unwrap();
+      if (!json.success) {
         throw new Error(json.message || "Failed to create user");
       }
 
@@ -71,11 +52,11 @@ export default function UsersPage() {
       setEmail("");
       setPassword("");
       setPhone("");
-      fetchUsers();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error creating user");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error creating user");
+      setError(msg);
     }
   };
 

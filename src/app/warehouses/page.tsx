@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { Warehouse as WarehouseIcon, Plus, Search, AlertCircle, CheckCircle2 } from "lucide-react";
 import { WarehouseTable, type WarehouseItem } from "@/components/warehouses/WarehouseTable";
 import {
@@ -8,11 +8,15 @@ import {
   type WarehouseFormData,
   type DealershipOption,
 } from "@/components/warehouses/WarehouseModal";
+import { useGetDealershipsQuery } from "@/redux/services/customerApi";
+import {
+  useGetWarehousesQuery,
+  useCreateWarehouseMutation,
+  useUpdateWarehouseMutation,
+  useDeleteWarehouseMutation,
+} from "@/redux/services/inventoryApi";
 
 export default function WarehousesPage() {
-  const [warehouses, setWarehouses] = useState<WarehouseItem[]>([]);
-  const [dealerships, setDealerships] = useState<DealershipOption[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
@@ -23,50 +27,37 @@ export default function WarehousesPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [selectedWarehouse, setSelectedWarehouse] = useState<WarehouseItem | null>(null);
-  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    fetchDealershipOptions();
-  }, []);
+  const { data: dRes } = useGetDealershipsQuery({ limit: 100 });
+  const {
+    data: wRes,
+    isLoading,
+    isFetching,
+    error: wError,
+  } = useGetWarehousesQuery({
+    search: search || undefined,
+    status: statusFilter !== "all" ? statusFilter : undefined,
+    isCentral: typeFilter === "central" ? "true" : typeFilter === "dealership" ? "false" : undefined,
+  });
 
-  useEffect(() => {
-    fetchWarehouses();
-  }, [search, statusFilter, typeFilter]);
+  const [createWarehouse, { isLoading: creating }] = useCreateWarehouseMutation();
+  const [updateWarehouse, { isLoading: updating }] = useUpdateWarehouseMutation();
+  const [deleteWarehouse] = useDeleteWarehouseMutation();
 
-  const fetchDealershipOptions = async () => {
-    try {
-      const res = await fetch("/api/v1/dealerships?limit=100");
-      const json = await res.json();
-      if (json.success) {
-        setDealerships(json.data || []);
-      }
-    } catch {
-      // ignore
-    }
-  };
+  const dealerships = useMemo(
+    () => (dRes?.success && Array.isArray(dRes.data) ? (dRes.data as DealershipOption[]) : []),
+    [dRes]
+  );
+  const warehouses = useMemo(
+    () => (wRes?.success && Array.isArray(wRes.data) ? (wRes.data as WarehouseItem[]) : []),
+    [wRes]
+  );
+  const loading = isLoading || isFetching;
+  const saving = creating || updating;
 
-  const fetchWarehouses = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const params = new URLSearchParams();
-      if (search) params.append("search", search);
-      if (statusFilter !== "all") params.append("status", statusFilter);
-      if (typeFilter === "central") params.append("isCentral", "true");
-      if (typeFilter === "dealership") params.append("isCentral", "false");
-
-      const res = await fetch(`/api/v1/warehouses?${params.toString()}`);
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.message || "Failed to load warehouses");
-      }
-      setWarehouses(json.data || []);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error fetching warehouses");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const displayError =
+    error ||
+    (wError ? (wError as { data?: { message?: string } })?.data?.message || "Failed to load warehouses" : null);
 
   const handleOpenCreate = () => {
     setIsEditing(false);
@@ -82,33 +73,28 @@ export default function WarehousesPage() {
 
   const handleSave = async (payload: WarehouseFormData) => {
     try {
-      setSaving(true);
       setError(null);
       setSuccess(null);
 
-      const url = isEditing && selectedWarehouse
-        ? `/api/v1/warehouses/${selectedWarehouse._id}`
-        : "/api/v1/warehouses";
-      const method = isEditing ? "PUT" : "POST";
+      const json =
+        isEditing && selectedWarehouse
+          ? await updateWarehouse({
+              id: selectedWarehouse._id,
+              body: payload as unknown as Record<string, unknown>,
+            }).unwrap()
+          : await createWarehouse(payload as unknown as Record<string, unknown>).unwrap();
 
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      if (!json.success) {
         throw new Error(json.message || `Failed to ${isEditing ? "update" : "create"} warehouse`);
       }
 
       setSuccess(`Warehouse ${isEditing ? "updated" : "created"} successfully`);
       setModalOpen(false);
-      fetchWarehouses();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error saving warehouse");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error saving warehouse");
+      setError(msg);
     }
   };
 
@@ -120,19 +106,17 @@ export default function WarehousesPage() {
     try {
       setError(null);
       setSuccess(null);
-      const res = await fetch(`/api/v1/warehouses/${id}`, {
-        method: "DELETE",
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      const json = await deleteWarehouse(id).unwrap();
+      if (!json.success) {
         throw new Error(json.message || "Failed to delete warehouse");
       }
 
       setSuccess("Warehouse removed successfully");
-      fetchWarehouses();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error deleting warehouse");
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error deleting warehouse");
+      setError(msg);
     }
   };
 

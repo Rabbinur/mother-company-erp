@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { useGenericQueryQuery } from "@/redux/services/operationsApi";
 
 export interface UseDataQueryOptions<T> {
   url: string;
@@ -23,7 +24,7 @@ export interface UseDataQueryResult<T> {
 }
 
 /**
- * Reusable Data Query Hook (Single Responsibility: Client-side fetching & pagination state)
+ * Reusable Data Query Hook backed by RTK Query (shared cache, deduplication & auth).
  */
 export function useDataQuery<T>({
   url,
@@ -31,67 +32,55 @@ export function useDataQuery<T>({
   onSuccess,
   onError,
 }: UseDataQueryOptions<T>): UseDataQueryResult<T> {
-  const [data, setData] = useState<T[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState<number>(1);
-  const [totalPages, setTotalPages] = useState<number>(1);
-  const [total, setTotal] = useState<number>(0);
   const [params, setParams] = useState<Record<string, string | number>>(initialParams);
 
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const queryArgs = useMemo(
+    () => ({
+      url,
+      params: { page, ...params },
+    }),
+    [url, page, params]
+  );
 
-      const query = new URLSearchParams();
-      query.append("page", String(page));
+  const { data: response, isLoading, isFetching, isError, error: rtkError, refetch: rtkRefetch } =
+    useGenericQueryQuery(queryArgs);
 
-      Object.entries(params).forEach(([key, val]) => {
-        if (val !== undefined && val !== null && String(val).trim() !== "") {
-          query.append(key, String(val));
-        }
-      });
-
-      const res = await fetch(`${url}?${query.toString()}`);
-      const json = await res.json();
-
-      if (!res.ok || !json.success) {
-        throw new Error(json.message || "Failed to fetch data");
-      }
-
-      const items = (json.data || []) as T[];
-      setData(items);
-
-      if (json.meta) {
-        setTotalPages(json.meta.totalPages || 1);
-        setTotal(json.meta.total || items.length);
-      }
-
-      if (onSuccess) onSuccess(items);
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "An error occurred";
-      setError(message);
-      if (onError && err instanceof Error) onError(err);
-    } finally {
-      setLoading(false);
-    }
-  }, [url, page, params, onSuccess, onError]);
+  const items = useMemo(() => ((response?.data as T[] | undefined) || []), [response]);
+  const totalPages = response?.meta?.totalPages || 1;
+  const total = response?.meta?.total || items.length;
+  const errorMessage = isError
+    ? (rtkError as { data?: { message?: string } })?.data?.message || "Failed to fetch data"
+    : response && response.success === false
+    ? response.message || "Failed to fetch data"
+    : null;
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    if (response?.success && onSuccess) {
+      onSuccess(items);
+    }
+  }, [response, items, onSuccess]);
+
+  useEffect(() => {
+    if (errorMessage && onError) {
+      onError(new Error(errorMessage));
+    }
+  }, [errorMessage, onError]);
+
+  const refetch = useCallback(async () => {
+    await rtkRefetch();
+  }, [rtkRefetch]);
 
   return {
-    data,
-    loading,
-    error,
+    data: items,
+    loading: isLoading || isFetching,
+    error: errorMessage,
     page,
     totalPages,
     total,
     setPage,
     setParams,
     params,
-    refetch: fetchData,
+    refetch,
   };
 }

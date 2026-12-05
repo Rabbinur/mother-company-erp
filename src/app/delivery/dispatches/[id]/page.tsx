@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, use } from "react";
+import React, { useState, use } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import {
@@ -16,6 +16,10 @@ import {
 } from "lucide-react";
 import { StopDeliveryModal } from "@/components/delivery/StopDeliveryModal";
 import { TripReconciliationModal } from "@/components/delivery/TripReconciliationModal";
+import {
+  useGetDispatchByIdQuery,
+  useDispatchActionMutation,
+} from "@/redux/services/operationsApi";
 
 export default function DispatchWorkbenchPage({
   params,
@@ -23,26 +27,13 @@ export default function DispatchWorkbenchPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
-  const [dispatch, setDispatch] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [activeStop, setActiveStop] = useState<any | null>(null);
   const [isReconcileOpen, setIsReconcileOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const fetchDispatch = async () => {
-    setIsLoading(true);
-    try {
-      const res = await fetch(`/api/v1/delivery/dispatches/${id}`);
-      const data = await res.json();
-      if (data?.data) setDispatch(data.data);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchDispatch();
-  }, [id]);
+  const { data: res, isLoading, refetch: fetchDispatch } = useGetDispatchByIdQuery(id);
+  const [dispatchAction] = useDispatchActionMutation();
+  const dispatch = res?.success ? (res.data as any) : null;
 
   if (isLoading) {
     return <div className="p-12 text-center text-muted-foreground">Loading dispatch trip workbench...</div>;
@@ -54,23 +45,17 @@ export default function DispatchWorkbenchPage({
 
   const handleLoad = async () => {
     try {
-      const res = await fetch(`/api/v1/delivery/dispatches/${id}/load`, { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message);
-      fetchDispatch();
+      await dispatchAction({ id, action: "load" }).unwrap();
     } catch (err: any) {
-      setActionError(err.message);
+      setActionError(err?.data?.message || err.message || "Load failed");
     }
   };
 
   const handleStart = async () => {
     try {
-      const res = await fetch(`/api/v1/delivery/dispatches/${id}/start`, { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message);
-      fetchDispatch();
+      await dispatchAction({ id, action: "start" }).unwrap();
     } catch (err: any) {
-      setActionError(err.message);
+      setActionError(err?.data?.message || err.message || "Start failed");
     }
   };
 

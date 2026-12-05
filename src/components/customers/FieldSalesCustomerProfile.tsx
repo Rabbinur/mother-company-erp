@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Building2, Phone, Receipt, Clock, CheckCircle2, AlertCircle, DollarSign, PlusCircle } from "lucide-react";
 import type { SalesmanCustomerDueProfile } from "@/services/customer/SalesmanCustomerDueService";
+import {
+  useGetFieldSalesCustomerQuery,
+  useCreateFieldSalesCollectionMutation,
+} from "@/redux/services/customerApi";
 
 export function FieldSalesCustomerProfile({ customerId, dealershipId }: { customerId: string; dealershipId: string }) {
-  const [profile, setProfile] = useState<SalesmanCustomerDueProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"invoices" | "payments" | "collections">("invoices");
 
   // Collection modal state
@@ -15,29 +16,24 @@ export function FieldSalesCustomerProfile({ customerId, dealershipId }: { custom
   const [collectAmount, setCollectAmount] = useState("");
   const [selectedOrderId, setSelectedOrderId] = useState("");
   const [collectNotes, setCollectNotes] = useState("");
-  const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    fetchProfile();
-  }, [customerId, dealershipId]);
+  const {
+    data: res,
+    isLoading: loading,
+    error: qError,
+    refetch: fetchProfile,
+  } = useGetFieldSalesCustomerQuery(
+    { customerId, dealershipId },
+    { skip: !customerId || !dealershipId }
+  );
+  const [createCollection, { isLoading: submitting }] = useCreateFieldSalesCollectionMutation();
 
-  const fetchProfile = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await fetch(`/api/v1/integrations/field-sales/customers/${customerId}?dealershipId=${dealershipId}`);
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setProfile(data.data);
-      } else {
-        setError(data.message || "Failed to load customer dues");
-      }
-    } catch (err: any) {
-      setError(err?.message || "Network error loading customer dues");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const profile = res?.success ? (res.data as SalesmanCustomerDueProfile) : null;
+  const error = qError
+    ? (qError as { data?: { message?: string } })?.data?.message || "Failed to load customer dues"
+    : res && !res.success
+    ? res.message || "Failed to load customer dues"
+    : null;
 
   const handleRecordCollection = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,33 +41,27 @@ export function FieldSalesCustomerProfile({ customerId, dealershipId }: { custom
     if (!amount || amount <= 0) return alert("Please enter a valid positive amount");
 
     try {
-      setSubmitting(true);
       const idempotencyKey = `fs-col-${customerId}-${Date.now()}`;
-      const res = await fetch("/api/v1/integrations/field-sales/collections", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerId,
-          dealershipId,
-          orderId: selectedOrderId || undefined,
-          amount,
-          paymentMethod: "cash",
-          notes: collectNotes || "Overdue cash collection by salesman",
-          idempotencyKey,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const data = await createCollection({
+        customerId,
+        dealershipId,
+        orderId: selectedOrderId || undefined,
+        amount,
+        paymentMethod: "cash",
+        notes: collectNotes || "Overdue cash collection by salesman",
+        idempotencyKey,
+      }).unwrap();
+      if (data.success) {
         alert("Physical cash collection recorded! It is now pending manager verification.");
         setShowCollectModal(false);
         setCollectAmount("");
         setCollectNotes("");
-        fetchProfile();
+        void fetchProfile();
       } else {
         alert(data.message || "Failed to record collection");
       }
-    } finally {
-      setSubmitting(false);
+    } catch (err: any) {
+      alert(err?.data?.message || "Failed to record collection");
     }
   };
 

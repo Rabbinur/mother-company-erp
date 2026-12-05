@@ -3,6 +3,10 @@
 import React, { useState, useEffect } from "react";
 import { X, Building2, AlertCircle } from "lucide-react";
 import { SupplierRow } from "./SupplierListTable";
+import {
+  useCreateSupplierMutation,
+  useUpdateSupplierMutation,
+} from "@/redux/services/procurementApi";
 
 interface SupplierModalProps {
   isOpen: boolean;
@@ -26,7 +30,9 @@ export function SupplierModal({
   const [paymentTerms, setPaymentTerms] = useState("net_30");
   const [customDays, setCustomDays] = useState(30);
   const [status, setStatus] = useState("active");
-  const [loading, setLoading] = useState(false);
+  const [createSupplier, { isLoading: isCreating }] = useCreateSupplierMutation();
+  const [updateSupplier, { isLoading: isUpdating }] = useUpdateSupplierMutation();
+  const loading = isCreating || isUpdating;
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -61,7 +67,6 @@ export function SupplierModal({
       return;
     }
 
-    setLoading(true);
     setError(null);
 
     try {
@@ -77,29 +82,16 @@ export function SupplierModal({
         status,
       };
 
-      const url = initialData?._id
-        ? `/api/v1/procurement/suppliers/${initialData._id}`
-        : "/api/v1/procurement/suppliers";
-
-      const method = initialData?._id ? "PUT" : "POST";
-
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || json.message || "Failed to save supplier");
+      if (initialData?._id) {
+        await updateSupplier({ id: initialData._id, body: payload }).unwrap();
+      } else {
+        await createSupplier(payload).unwrap();
       }
 
       onSuccess();
       onClose();
     } catch (err: any) {
-      setError(err.message || "Failed to save supplier details");
-    } finally {
-      setLoading(false);
+      setError(err?.data?.error || err?.data?.message || err?.message || "Failed to save supplier details");
     }
   };
 

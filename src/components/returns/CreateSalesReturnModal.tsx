@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { X, RotateCcw, AlertCircle } from "lucide-react";
+import { useCreateSalesReturnMutation } from "@/redux/services/operationsApi";
 
 interface CreateSalesReturnModalProps {
   isOpen: boolean;
@@ -22,7 +23,7 @@ export function CreateSalesReturnModal({
   const [productId, setProductId] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [unitPrice, setUnitPrice] = useState("0");
-  const [loading, setLoading] = useState(false);
+  const [createSalesReturn, { isLoading: loading }] = useCreateSalesReturnMutation();
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
@@ -44,39 +45,27 @@ export function CreateSalesReturnModal({
     }
 
     try {
-      setLoading(true);
       setError(null);
 
-      const res = await fetch("/api/v1/returns/sales", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          orderId: orderId.trim(),
-          dealershipId: dealershipId || undefined,
-          reason: reason.trim() || "Customer Return",
-          notes: notes.trim() || undefined,
-          items: [
-            {
-              productId: productId.trim(),
-              quantity: qty,
-              unitPrice: Number(unitPrice) || 0,
-              reason: reason.trim() || "Customer Return",
-            },
-          ],
-        }),
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.message || "Failed to create return request");
-      }
+      await createSalesReturn({
+        orderId: orderId.trim(),
+        dealershipId: dealershipId || undefined,
+        reason: reason.trim() || "Customer Return",
+        notes: notes.trim() || undefined,
+        items: [
+          {
+            productId: productId.trim(),
+            quantity: qty,
+            unitPrice: Number(unitPrice) || 0,
+            reason: reason.trim() || "Customer Return",
+          },
+        ],
+      }).unwrap();
 
       onSuccess();
       onClose();
     } catch (err: any) {
-      setError(err.message || "Failed to submit return request");
-    } finally {
-      setLoading(false);
+      setError(err?.data?.message || err?.message || "Failed to create return request");
     }
   };
 

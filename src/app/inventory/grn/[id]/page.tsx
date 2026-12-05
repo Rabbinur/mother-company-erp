@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, use } from "react";
+import React, { useState, useEffect, use } from "react";
 import { GrnHeader } from "@/components/grn/GrnHeader";
 import { GrnOcrStatusBanner } from "@/components/grn/GrnOcrStatusBanner";
 import { GrnDocumentUpload } from "@/components/grn/GrnDocumentUpload";
@@ -10,6 +10,12 @@ import { GrnDiscountCostSummary } from "@/components/grn/GrnDiscountCostSummary"
 import { GrnConfirmationModal } from "@/components/grn/GrnConfirmationModal";
 import { ProductPickerModal } from "@/components/grn/ProductPickerModal";
 import { Save, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import {
+  useGetGrnByIdQuery,
+  useRunGrnOcrMutation,
+  useUpdateGrnMutation,
+  useConfirmGrnMutation,
+} from "@/redux/services/inventoryApi";
 
 export default function GrnDetailPage({
   params,
@@ -18,8 +24,6 @@ export default function GrnDetailPage({
 }) {
   const { id } = use(params);
   const [grn, setGrn] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"matching" | "receiving" | "costs">("matching");
 
@@ -27,23 +31,30 @@ export default function GrnDetailPage({
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [pickerItemIndex, setPickerItemIndex] = useState<number | null>(null);
 
-  const fetchGrn = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/v1/grn/${id}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load GRN");
-      setGrn(data.data);
-    } catch (err: any) {
-      setError(err.message || "Failed to fetch GRN");
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
+  const {
+    data: grnRes,
+    isLoading: loading,
+    error: qError,
+    refetch: fetchGrn,
+  } = useGetGrnByIdQuery(id);
+  const [runGrnOcr] = useRunGrnOcrMutation();
+  const [updateGrn, { isLoading: saving }] = useUpdateGrnMutation();
+  const [confirmGrn] = useConfirmGrnMutation();
 
   useEffect(() => {
-    fetchGrn();
-  }, [fetchGrn]);
+    if (grnRes?.success && grnRes.data) {
+      setGrn(grnRes.data);
+    }
+  }, [grnRes]);
+
+  useEffect(() => {
+    if (qError) {
+      const msg = (qError as { data?: { error?: string; message?: string } })?.data?.error ||
+        (qError as { data?: { message?: string } })?.data?.message ||
+        "Failed to fetch GRN";
+      setError(msg);
+    }
+  }, [qError]);
 
   const handleItemChange = (index: number, updated: Partial<GrnItemRow>) => {
     if (!grn) return;
@@ -73,51 +84,37 @@ export default function GrnDetailPage({
 
   const handleTriggerOcr = async () => {
     try {
-      const res = await fetch(`/api/v1/grn/${id}/ocr`, { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "OCR extraction failed");
-      fetchGrn();
+      await runGrnOcr(id).unwrap();
+      void fetchGrn();
     } catch (err: any) {
-      setError(err.message || "Failed to trigger OCR");
+      setError(err?.data?.error || err?.data?.message || err.message || "Failed to trigger OCR");
     }
   };
 
   const handleSaveGrn = async () => {
     if (!grn) return;
-    setSaving(true);
     setError(null);
     try {
-      const res = await fetch(`/api/v1/grn/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const data = await updateGrn({
+        id,
+        body: {
           items: grn.items,
           invoiceDiscount: grn.invoiceDiscount,
           cashDiscount: grn.cashDiscount,
           tradeDiscount: grn.tradeDiscount,
           freightCharge: grn.freightCharge,
           handlingCharge: grn.handlingCharge,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to save GRN");
-      setGrn(data.data);
+        },
+      }).unwrap();
+      if (data.data) setGrn(data.data);
     } catch (err: any) {
-      setError(err.message || "Save error");
-    } finally {
-      setSaving(false);
+      setError(err?.data?.error || err?.data?.message || err.message || "Save error");
     }
   };
 
   const handleConfirmVerified = async (idempotencyKey: string) => {
-    const res = await fetch(`/api/v1/grn/${id}/confirm`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idempotencyKey }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Failed to confirm GRN");
-    fetchGrn();
+    await confirmGrn({ id, idempotencyKey }).unwrap();
+    void fetchGrn();
   };
 
   if (loading) {

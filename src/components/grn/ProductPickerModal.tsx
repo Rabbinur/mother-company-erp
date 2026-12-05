@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Search, Check, X, Loader2 } from "lucide-react";
+import { useMatchGrnProductMutation } from "@/redux/services/inventoryApi";
 
 interface ProductOption {
   productId: string;
@@ -27,7 +28,7 @@ export function ProductPickerModal({
   initialQuery = "",
 }: ProductPickerModalProps) {
   const [query, setQuery] = useState(initialQuery);
-  const [loading, setLoading] = useState(false);
+  const [matchGrnProduct, { isLoading: loading }] = useMatchGrnProductMutation();
   const [results, setResults] = useState<ProductOption[]>([]);
   const [hasSearched, setHasSearched] = useState(false);
 
@@ -37,25 +38,18 @@ export function ProductPickerModal({
     if (e) e.preventDefault();
     if (!query.trim()) return;
 
-    setLoading(true);
     setHasSearched(true);
 
     try {
-      const res = await fetch("/api/v1/grn/match-product", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rawName: query.trim() }),
-      });
-      const data = await res.json();
-      if (res.ok && data.data?.candidates) {
-        setResults(data.data.candidates);
+      const data = await matchGrnProduct({ rawName: query.trim() }).unwrap();
+      const candidates = (data?.data as { candidates?: ProductOption[] } | undefined)?.candidates;
+      if (candidates) {
+        setResults(candidates);
       } else {
         setResults([]);
       }
     } catch {
       setResults([]);
-    } finally {
-      setLoading(false);
     }
   };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   CreditCard,
   Plus,
@@ -13,13 +13,18 @@ import {
   Users,
 } from "lucide-react";
 import { formatCurrency, formatShortDate } from "@/lib/utils";
+import {
+  useGetPaymentsQuery,
+  useGetVendorPaymentsQuery,
+  useGetLegacyAccountsQuery,
+  useRecordCustomerPaymentMutation,
+  useRecordVendorPaymentMutation,
+} from "@/redux/services/financeApi";
+import { useGetCustomersQuery } from "@/redux/services/customerApi";
+import { useGetVendorsQuery } from "@/redux/services/procurementApi";
 
 export default function PaymentsPage() {
   const [tab, setTab] = useState<"customer" | "vendor">("customer");
-  const [payments, setPayments] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [accounts, setAccounts] = useState<any[]>([]);
-  const [parties, setParties] = useState<any[]>([]);
 
   // Modal
   const [showModal, setShowModal] = useState(false);
@@ -28,65 +33,52 @@ export default function PaymentsPage() {
   const [amount, setAmount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [transactionRef, setTransactionRef] = useState("");
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  const {
+    data: custPayRes,
+    isLoading: custPayLoading,
+    refetch: refetchCustPay,
+  } = useGetPaymentsQuery(undefined, { skip: tab !== "customer" });
+  const {
+    data: vendPayRes,
+    isLoading: vendPayLoading,
+    refetch: refetchVendPay,
+  } = useGetVendorPaymentsQuery(undefined, { skip: tab !== "vendor" });
+  const { data: accountsRes } = useGetLegacyAccountsQuery();
+  const { data: custListRes } = useGetCustomersQuery(undefined, { skip: tab !== "customer" });
+  const { data: vendListRes } = useGetVendorsQuery(undefined, { skip: tab !== "vendor" });
+
+  const [recordCustomerPayment, { isLoading: savingCust }] = useRecordCustomerPaymentMutation();
+  const [recordVendorPayment, { isLoading: savingVend }] = useRecordVendorPaymentMutation();
+
+  const payments = useMemo(() => {
+    const res = tab === "customer" ? custPayRes : vendPayRes;
+    return res?.success && Array.isArray(res.data) ? (res.data as any[]) : [];
+  }, [tab, custPayRes, vendPayRes]);
+
+  const accounts = useMemo(() => {
+    if (!accountsRes?.success || !Array.isArray(accountsRes.data)) return [];
+    return (accountsRes.data as any[]).filter(
+      (a) =>
+        a.type === "asset" &&
+        ["cash", "bank", "mfs_bkash", "mfs_nagad", "mfs_rocket"].includes(a.subType)
+    );
+  }, [accountsRes]);
+
+  const parties = useMemo(() => {
+    const res = tab === "customer" ? custListRes : vendListRes;
+    return res?.success && Array.isArray(res.data) ? (res.data as any[]) : [];
+  }, [tab, custListRes, vendListRes]);
+
   useEffect(() => {
-    fetchPayments();
-    fetchAccounts();
-    fetchParties();
-  }, [tab]);
-
-  const fetchPayments = async () => {
-    try {
-      setLoading(true);
-      const endpoint =
-        tab === "customer"
-          ? "/api/v1/payments/customer"
-          : "/api/v1/payments/vendor";
-      const res = await fetch(endpoint);
-      const json = await res.json();
-      if (json.success) setPayments(json.data || []);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
+    if (accounts.length > 0 && !selectedAccountId) {
+      setSelectedAccountId(accounts[0]._id);
     }
-  };
+  }, [accounts, selectedAccountId]);
 
-  const fetchAccounts = async () => {
-    try {
-      const res = await fetch("/api/v1/accounts");
-      const json = await res.json();
-      if (json.success) {
-        // Filter liquid asset accounts: cash, bank, mfs
-        const liquid = json.data.filter(
-          (a: any) =>
-            a.type === "asset" &&
-            ["cash", "bank", "mfs_bkash", "mfs_nagad", "mfs_rocket"].includes(
-              a.subType
-            )
-        );
-        setAccounts(liquid);
-        if (liquid.length > 0 && !selectedAccountId) {
-          setSelectedAccountId(liquid[0]._id);
-        }
-      }
-    } catch {
-      // ignore
-    }
-  };
-
-  const fetchParties = async () => {
-    try {
-      const endpoint = tab === "customer" ? "/api/v1/customers" : "/api/v1/vendors";
-      const res = await fetch(endpoint);
-      const json = await res.json();
-      if (json.success) setParties(json.data || []);
-    } catch {
-      // ignore
-    }
-  };
+  const loading = tab === "customer" ? custPayLoading : vendPayLoading;
+  const saving = savingCust || savingVend;
 
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,15 +86,9 @@ export default function PaymentsPage() {
       setError("Please fill all required fields");
       return;
     }
-    setSaving(true);
     setError("");
 
     try {
-      const endpoint =
-        tab === "customer"
-          ? "/api/v1/payments/customer"
-          : "/api/v1/payments/vendor";
-
       const payload = {
         [tab === "customer" ? "customerId" : "vendorId"]: selectedPartyId,
         accountId: selectedAccountId,
@@ -111,14 +97,12 @@ export default function PaymentsPage() {
         transactionReference: transactionRef,
       };
 
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const json =
+        tab === "customer"
+          ? await recordCustomerPayment(payload).unwrap()
+          : await recordVendorPayment(payload).unwrap();
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      if (!json.success) {
         throw new Error(json.message || "Failed to post payment");
       }
 
@@ -126,11 +110,13 @@ export default function PaymentsPage() {
       setAmount("");
       setTransactionRef("");
       setSelectedPartyId("");
-      fetchPayments();
+      if (tab === "customer") void refetchCustPay();
+      else void refetchVendPay();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error posting payment");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error posting payment");
+      setError(msg);
     }
   };
 

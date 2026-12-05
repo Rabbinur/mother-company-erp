@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from "react";
 import { Upload, FileText, Image as ImageIcon, ExternalLink, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
+import { useUploadGrnDocumentMutation } from "@/redux/services/inventoryApi";
 
 interface GrnDocumentUploadProps {
   grnId?: string;
@@ -22,7 +23,7 @@ export function GrnDocumentUpload({
   onUploadSuccess,
   disabled = false,
 }: GrnDocumentUploadProps) {
-  const [isUploading, setIsUploading] = useState(false);
+  const [uploadGrnDocument, { isLoading: isUploading }] = useUploadGrnDocumentMutation();
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -44,27 +45,17 @@ export function GrnDocumentUpload({
     }
 
     setError(null);
-    setIsUploading(true);
 
     try {
       const formData = new FormData();
       formData.append("file", file);
 
-      const res = await fetch(`/api/v1/grn/${grnId}/upload`, {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Failed to upload file");
-      }
+      await uploadGrnDocument({ id: grnId, formData }).unwrap();
 
       if (onUploadSuccess) onUploadSuccess();
     } catch (err: any) {
-      setError(err.message || "Upload error");
+      setError(err?.data?.error || err?.message || "Failed to upload file");
     } finally {
-      setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };

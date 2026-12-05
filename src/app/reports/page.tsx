@@ -1,37 +1,23 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { BarChart3, Printer, Download, TrendingUp, DollarSign, Calendar } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { useGetReportsPnlQuery, useGetReportsTrialBalanceQuery } from "@/redux/services/financeApi";
 
 export default function ReportsPage() {
   const [tab, setTab] = useState<"pl" | "trial">("pl");
-  const [plData, setPlData] = useState<any>(null);
-  const [trialData, setTrialData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchReports();
-  }, [tab]);
+  const { data: plRes, isLoading: plLoading } = useGetReportsPnlQuery(undefined, {
+    skip: tab !== "pl",
+  });
+  const { data: trialRes, isLoading: trialLoading } = useGetReportsTrialBalanceQuery(undefined, {
+    skip: tab !== "trial",
+  });
 
-  const fetchReports = async () => {
-    try {
-      setLoading(true);
-      if (tab === "pl") {
-        const res = await fetch("/api/v1/reports/profit-loss");
-        const json = await res.json();
-        if (json.success) setPlData(json.data);
-      } else {
-        const res = await fetch("/api/v1/reports/trial-balance");
-        const json = await res.json();
-        if (json.success) setTrialData(json.data || []);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const plData = plRes?.success ? (plRes.data as any) : null;
+  const trialData = trialRes?.success && Array.isArray(trialRes.data) ? (trialRes.data as any[]) : [];
+  const loading = tab === "pl" ? plLoading : trialLoading;
 
   return (
     <div className="space-y-6">

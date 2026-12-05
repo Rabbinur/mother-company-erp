@@ -29,6 +29,7 @@ import {
   Network,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLogoutMutation } from "@/redux/services/authApi";
 
 interface NavItem {
   label: string;
@@ -64,12 +65,12 @@ const NAV_ITEMS: NavItem[] = [
 
 export function Sidebar({ userRole }: { userRole?: string }) {
   const pathname = usePathname();
+  const [logout] = useLogoutMutation();
 
   const handleLogout = async () => {
     try {
-      await fetch("/api/v1/auth/logout", { method: "POST" });
-      window.location.href = "/login";
-    } catch {
+      await logout().unwrap();
+    } finally {
       window.location.href = "/login";
     }
   };

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -17,37 +17,21 @@ import {
 import { formatCurrency } from "@/lib/utils";
 import { InspectReturnModal } from "@/components/returns/InspectReturnModal";
 import { ProcessRefundModal } from "@/components/returns/ProcessRefundModal";
+import { useGetSalesReturnByIdQuery } from "@/redux/services/operationsApi";
 
 export default function SalesReturnDetailPage() {
   const params = useParams();
   const router = useRouter();
   const id = params?.id as string;
 
-  const [returnData, setReturnData] = useState<any | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
   const [isInspectOpen, setIsInspectOpen] = useState(false);
   const [isRefundOpen, setIsRefundOpen] = useState(false);
 
-  const fetchDetail = async () => {
-    if (!id) return;
-    try {
-      setIsLoading(true);
-      const res = await fetch(`/api/v1/returns/sales/${id}`);
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message || "Failed to load return details");
-      setReturnData(json.data);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchDetail();
-  }, [id]);
+  const { data: res, isLoading, error: qError, refetch: fetchDetail } = useGetSalesReturnByIdQuery(id, {
+    skip: !id,
+  });
+  const returnData = res?.success ? (res.data as any) : null;
+  const error = qError ? (qError as { data?: { message?: string } })?.data?.message || "Failed to load return details" : null;
 
   if (isLoading) {
     return (

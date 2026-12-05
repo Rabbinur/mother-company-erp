@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Modal, FormField, Input, Textarea } from "@/components/shared";
+import { useCreateCategoryMutation, useCreateBrandMutation } from "@/redux/services/productApi";
 
 interface CategoryModalsProps {
   showCatModal: boolean;
@@ -24,22 +25,18 @@ export function CategoryModals({
   const [catDesc, setCatDesc] = useState("");
   const [brandName, setBrandName] = useState("");
   const [brandDesc, setBrandDesc] = useState("");
-  const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const [createCategory, { isLoading: savingCat }] = useCreateCategoryMutation();
+  const [createBrand, { isLoading: savingBrand }] = useCreateBrandMutation();
+  const saving = savingCat || savingBrand;
 
   const handleCreateCategory = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setFormError("");
 
     try {
-      const res = await fetch("/api/v1/categories", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: catName, description: catDesc }),
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      const json = await createCategory({ name: catName, description: catDesc }).unwrap();
+      if (!json.success) {
         throw new Error(json.message || "Failed to create category");
       }
 
@@ -48,25 +45,20 @@ export function CategoryModals({
       onCategoryCreated();
       onCloseCatModal();
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : "Error creating category");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error creating category");
+      setFormError(msg);
     }
   };
 
   const handleCreateBrand = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setFormError("");
 
     try {
-      const res = await fetch("/api/v1/brands", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: brandName, description: brandDesc }),
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      const json = await createBrand({ name: brandName, description: brandDesc }).unwrap();
+      if (!json.success) {
         throw new Error(json.message || "Failed to create brand");
       }
 
@@ -75,9 +67,10 @@ export function CategoryModals({
       onBrandCreated();
       onCloseBrandModal();
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : "Error creating brand");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error creating brand");
+      setFormError(msg);
     }
   };
 

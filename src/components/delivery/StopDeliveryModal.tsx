@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { X, CheckCircle, AlertTriangle, XCircle, DollarSign, Package } from "lucide-react";
+import { useDispatchActionMutation } from "@/redux/services/operationsApi";
 
 interface StopDeliveryModalProps {
   isOpen: boolean;
@@ -38,7 +39,7 @@ export function StopDeliveryModal({
       condition: "good",
     }))
   );
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [dispatchAction, { isLoading: isSubmitting }] = useDispatchActionMutation();
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen || !stop) return null;
@@ -53,14 +54,13 @@ export function StopDeliveryModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setError(null);
 
     try {
-      const res = await fetch(`/api/v1/delivery/dispatches/${dispatchId}/deliveries`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const data = await dispatchAction({
+        id: dispatchId,
+        action: "deliveries",
+        body: {
           stops: [
             {
               orderId: stop.orderId,
@@ -78,18 +78,13 @@ export function StopDeliveryModal({
               notes: notes.trim() || undefined,
             },
           ],
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to record stop delivery");
+        },
+      }).unwrap();
 
       onSuccess(data.data);
       onClose();
     } catch (err: any) {
-      setError(err.message || "An error occurred");
-    } finally {
-      setIsSubmitting(false);
+      setError(err?.data?.message || err?.message || "Failed to record stop delivery");
     }
   };
 

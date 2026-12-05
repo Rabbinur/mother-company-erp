@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { InventoryHeader } from "@/components/inventory/InventoryHeader";
 import { InventoryKpiCards } from "@/components/inventory/InventoryKpiCards";
 import { InventoryTable, type BalanceItem } from "@/components/inventory/InventoryTable";
@@ -8,16 +8,11 @@ import { StockMovementTable, type MovementItem } from "@/components/inventory/St
 import { StockBatchTable, type BatchItem } from "@/components/inventory/StockBatchTable";
 import { StockAdjustmentModal } from "@/components/inventory/StockAdjustmentModal";
 import { StockTransferModal } from "@/components/inventory/StockTransferModal";
+import { useGetDealershipsQuery } from "@/redux/services/customerApi";
+import { useGetInventoryQuery, useGetWarehousesQuery } from "@/redux/services/inventoryApi";
 
 export default function InventoryPage() {
   const [tab, setTab] = useState<"balances" | "movements" | "batches">("balances");
-  const [balances, setBalances] = useState<BalanceItem[]>([]);
-  const [movements, setMovements] = useState<MovementItem[]>([]);
-  const [batches, setBatches] = useState<BatchItem[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const [dealerships, setDealerships] = useState<Array<{ _id: string; name: string }>>([]);
-  const [warehouses, setWarehouses] = useState<Array<{ _id: string; name: string }>>([]);
   const [selectedDealership, setSelectedDealership] = useState("");
   const [selectedWarehouse, setSelectedWarehouse] = useState("");
   const [search, setSearch] = useState("");
@@ -25,49 +20,37 @@ export default function InventoryPage() {
   const [showAdjustModal, setShowAdjustModal] = useState(false);
   const [showTransferModal, setShowTransferModal] = useState(false);
 
-  useEffect(() => {
-    fetchMetadata();
-  }, []);
+  const { data: dRes } = useGetDealershipsQuery();
+  const { data: wRes } = useGetWarehousesQuery();
+  const {
+    data: invRes,
+    isLoading,
+    isFetching,
+    refetch: fetchInventory,
+  } = useGetInventoryQuery({
+    tab,
+    dealershipId: selectedDealership || undefined,
+    warehouseId: selectedWarehouse || undefined,
+    search: search || undefined,
+  });
 
-  useEffect(() => {
-    fetchInventory();
-  }, [tab, selectedDealership, selectedWarehouse, search]);
+  const dealerships = useMemo(
+    () => (dRes?.success && Array.isArray(dRes.data) ? (dRes.data as Array<{ _id: string; name: string }>) : []),
+    [dRes]
+  );
+  const warehouses = useMemo(
+    () => (wRes?.success && Array.isArray(wRes.data) ? (wRes.data as Array<{ _id: string; name: string }>) : []),
+    [wRes]
+  );
+  const rows = useMemo(
+    () => (invRes?.success && Array.isArray(invRes.data) ? invRes.data : []),
+    [invRes]
+  );
 
-  const fetchMetadata = async () => {
-    try {
-      const [dRes, wRes] = await Promise.all([
-        fetch("/api/v1/dealerships").then((r) => r.json()),
-        fetch("/api/v1/warehouses").then((r) => r.json()),
-      ]);
-      if (dRes.success) setDealerships(dRes.data || []);
-      if (wRes.success) setWarehouses(wRes.data || []);
-    } catch {
-      // ignore
-    }
-  };
-
-  const fetchInventory = async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams();
-      params.append("tab", tab);
-      if (selectedDealership) params.append("dealershipId", selectedDealership);
-      if (selectedWarehouse) params.append("warehouseId", selectedWarehouse);
-      if (search) params.append("search", search);
-
-      const res = await fetch(`/api/v1/inventory?${params.toString()}`);
-      const json = await res.json();
-      if (json.success) {
-        if (tab === "balances") setBalances(json.data || []);
-        else if (tab === "movements") setMovements(json.data || []);
-        else if (tab === "batches") setBatches(json.data || []);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const balances = tab === "balances" ? (rows as BalanceItem[]) : [];
+  const movements = tab === "movements" ? (rows as MovementItem[]) : [];
+  const batches = tab === "batches" ? (rows as BatchItem[]) : [];
+  const loading = isLoading || isFetching;
 
   // Compute live KPIs
   const totalOnHand = balances.reduce((sum, b) => sum + (b.onHandQuantity || 0), 0);

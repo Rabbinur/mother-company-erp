@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { X, CheckCircle2, AlertCircle } from "lucide-react";
+import { useSalesReturnActionMutation } from "@/redux/services/operationsApi";
 
 interface InspectReturnModalProps {
   isOpen: boolean;
@@ -21,7 +22,7 @@ export function InspectReturnModal({
   const [classification, setClassification] = useState("GOOD_RESTOCKABLE");
   const [conditionNotes, setConditionNotes] = useState("");
   const [approveNow, setApproveNow] = useState(true);
-  const [loading, setLoading] = useState(false);
+  const [salesReturnAction, { isLoading: loading }] = useSalesReturnActionMutation();
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
@@ -30,14 +31,13 @@ export function InspectReturnModal({
     e.preventDefault();
 
     try {
-      setLoading(true);
       setError(null);
 
       // Step 1: Submit inspection
-      const inspectRes = await fetch(`/api/v1/returns/sales/${returnId}/inspect`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      await salesReturnAction({
+        id: returnId,
+        action: "inspect",
+        body: {
           inspectionNotes: conditionNotes.trim() || "Item inspected and classified",
           itemClassifications: [
             {
@@ -46,37 +46,25 @@ export function InspectReturnModal({
               conditionNotes: conditionNotes.trim() || undefined,
             },
           ],
-        }),
-      });
-
-      const inspectJson = await inspectRes.json();
-      if (!inspectRes.ok) {
-        throw new Error(inspectJson.message || "Failed to submit inspection");
-      }
+        },
+      }).unwrap();
 
       // Step 2: If requested, immediately approve and restock
       if (approveNow) {
-        const approveRes = await fetch(`/api/v1/returns/sales/${returnId}/approve`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+        await salesReturnAction({
+          id: returnId,
+          action: "approve",
+          body: {
             action: "APPROVE",
             notes: "Approved after inspection",
-          }),
-        });
-
-        const approveJson = await approveRes.json();
-        if (!approveRes.ok) {
-          throw new Error(approveJson.message || "Failed to approve return");
-        }
+          },
+        }).unwrap();
       }
 
       onSuccess();
       onClose();
     } catch (err: any) {
-      setError(err.message || "Failed to process inspection");
-    } finally {
-      setLoading(false);
+      setError(err?.data?.message || err?.message || "Failed to process inspection");
     }
   };
 

@@ -1,40 +1,24 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useMemo } from "react";
 import { GrnHeader } from "@/components/grn/GrnHeader";
 import { GrnHistoryTable, GrnSummary } from "@/components/grn/GrnHistoryTable";
 import { Search, Filter } from "lucide-react";
+import { useGetGrnsQuery } from "@/redux/services/inventoryApi";
 
 export default function GrnListPage() {
-  const [grns, setGrns] = useState<GrnSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [canViewCost, setCanViewCost] = useState(true);
   const [statusFilter, setStatusFilter] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const fetchGrns = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      if (statusFilter) params.set("status", statusFilter);
-      if (searchQuery.trim()) params.set("search", searchQuery.trim());
+  const { data: res, isLoading, isFetching, refetch: fetchGrns } = useGetGrnsQuery({
+    status: statusFilter || undefined,
+    search: searchQuery.trim() || undefined,
+  });
 
-      const res = await fetch(`/api/v1/grn?${params.toString()}`);
-      const data = await res.json();
-      if (res.ok && data.data) {
-        setGrns(data.data.grns || []);
-        setCanViewCost(data.data.canViewCost ?? true);
-      }
-    } catch (err) {
-      console.error("Error loading GRNs:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter, searchQuery]);
-
-  useEffect(() => {
-    fetchGrns();
-  }, [fetchGrns]);
+  const payload = res?.data as { grns?: GrnSummary[]; canViewCost?: boolean } | undefined;
+  const grns = useMemo(() => (Array.isArray(payload?.grns) ? payload.grns : []), [payload]);
+  const canViewCost = payload?.canViewCost ?? true;
+  const loading = isLoading || isFetching;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">

@@ -1,54 +1,36 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { ProductHeader } from "@/components/products/ProductHeader";
 import { ProductFilters } from "@/components/products/ProductFilters";
 import { ProductTable, ProductItem } from "@/components/products/ProductTable";
 import { ProductCreateModal } from "@/components/products/ProductCreateModal";
 import { ProductEditModal } from "@/components/products/ProductEditModal";
+import {
+  useGetProductsQuery,
+  useGetCategoriesQuery,
+} from "@/redux/services/productApi";
 
 export default function ProductsPage() {
-  const [products, setProducts] = useState<ProductItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [categories, setCategories] = useState<Array<{ _id: string; name: string }>>([]);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
 
-  useEffect(() => {
-    fetchProducts();
-    fetchCategories();
-  }, [search, selectedCategory]);
+  const {
+    data: productsRes,
+    isLoading,
+    isFetching,
+    refetch: refetchProducts,
+  } = useGetProductsQuery({
+    search: search || undefined,
+    categoryId: selectedCategory || undefined,
+  });
 
-  const fetchProducts = async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams();
-      if (search) params.append("search", search);
-      if (selectedCategory) params.append("categoryId", selectedCategory);
+  const { data: categoriesRes } = useGetCategoriesQuery();
 
-      const res = await fetch(`/api/v1/products?${params.toString()}`);
-      const json = await res.json();
-      if (json.success) {
-        setProducts(json.data || []);
-      }
-    } catch (err) {
-      console.error("Products fetch error:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchCategories = async () => {
-    try {
-      const res = await fetch("/api/v1/categories");
-      const json = await res.json();
-      if (json.success) setCategories(json.data || []);
-    } catch {
-      // ignore
-    }
-  };
+  const products = (productsRes?.success ? productsRes.data : []) || [];
+  const categories = (categoriesRes?.success ? categoriesRes.data : []) || [];
 
   return (
     <div className="space-y-6">
@@ -62,20 +44,24 @@ export default function ProductsPage() {
         categories={categories}
       />
 
-      <ProductTable products={products} loading={loading} onEdit={setEditingProduct} />
+      <ProductTable
+        products={products}
+        loading={isLoading || isFetching}
+        onEdit={setEditingProduct}
+      />
 
       <ProductCreateModal
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         categories={categories}
-        onCreated={fetchProducts}
+        onCreated={refetchProducts}
       />
 
       <ProductEditModal
         product={editingProduct}
         onClose={() => setEditingProduct(null)}
         categories={categories}
-        onUpdated={fetchProducts}
+        onUpdated={refetchProducts}
       />
     </div>
   );

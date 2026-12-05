@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { Truck, RotateCcw, AlertCircle, ArrowLeft, LayoutDashboard, FileText, Printer } from "lucide-react";
 import type { OperationalIntelligencePayload, DeliveryReportPayload } from "@/services/analytics/operational/types";
@@ -18,80 +18,64 @@ import {
   GeneralOperationalReport,
   DeliveryPrintReport,
 } from "@/components/analytics/operational/reports";
+import { useGetDealershipsQuery } from "@/redux/services/customerApi";
+import { useGetOperationalAnalyticsQuery } from "@/redux/services/operationsApi";
 
 type ViewTab = "dashboard" | "general_report" | "delivery_report";
 
 export default function OperationalAnalyticsPage() {
   const [activeTab, setActiveTab] = useState<ViewTab>("dashboard");
-  const [data, setData] = useState<OperationalIntelligencePayload | null>(null);
-  const [deliveryReportData, setDeliveryReportData] = useState<DeliveryReportPayload | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
 
   // Filter state
   const [periodPreset, setPeriodPreset] = useState<string>("last_30_days");
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
   const [dealershipId, setDealershipId] = useState<string>("all");
-  const [dealerships, setDealerships] = useState<Array<{ _id: string; name: string }>>([]);
 
-  useEffect(() => {
-    async function loadMeta() {
-      try {
-        const res = await fetch("/api/v1/dealerships");
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && Array.isArray(json.data)) setDealerships(json.data);
-        }
-      } catch (e) {
-        console.warn("Failed to load dealerships metadata", e);
-      }
+  const { data: dRes } = useGetDealershipsQuery();
+  const dealerships = useMemo(
+    () => (dRes?.success && Array.isArray(dRes.data) ? (dRes.data as Array<{ _id: string; name: string }>) : []),
+    [dRes]
+  );
+
+  const queryParams = useMemo(() => {
+    const p: Record<string, string | undefined> = {
+      domain: activeTab === "delivery_report" ? "delivery_report" : "operations",
+    };
+    if (startDate && endDate) {
+      p.startDate = startDate;
+      p.endDate = endDate;
+    } else {
+      p.period = periodPreset;
     }
-    loadMeta();
-  }, []);
+    if (dealershipId !== "all") p.dealershipId = dealershipId;
+    return p;
+  }, [activeTab, startDate, endDate, periodPreset, dealershipId]);
 
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const {
+    data: opRes,
+    isLoading,
+    isFetching,
+    isError,
+    error: rtkError,
+    refetch: fetchData,
+  } = useGetOperationalAnalyticsQuery(queryParams);
 
-      const params = new URLSearchParams({
-        domain: activeTab === "delivery_report" ? "delivery_report" : "operations",
-      });
-
-      if (startDate && endDate) {
-        params.set("startDate", startDate);
-        params.set("endDate", endDate);
-      } else {
-        params.set("period", periodPreset);
-      }
-
-      if (dealershipId !== "all") params.set("dealershipId", dealershipId);
-
-      const res = await fetch(`/api/v1/analytics/operational?${params.toString()}`);
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.message || `Failed to fetch operational data (${res.status})`);
-      }
-
-      const json = await res.json();
-      if (!json.success) throw new Error(json.message || "Failed to load operational analytics");
-
-      if (activeTab === "delivery_report") {
-        setDeliveryReportData(json.data);
-      } else {
-        setData(json.data);
-      }
-    } catch (err: any) {
-      setError(err.message || "An error occurred while fetching operational analytics");
-    } finally {
-      setLoading(false);
-    }
-  }, [activeTab, periodPreset, startDate, endDate, dealershipId]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const loading = isLoading || isFetching;
+  const error = isError
+    ? (rtkError as { data?: { message?: string } })?.data?.message ||
+      "Failed to fetch operational data"
+    : opRes && !opRes.success
+    ? opRes.message || "Failed to load operational analytics"
+    : null;
+  const data =
+    activeTab !== "delivery_report" && opRes?.success
+      ? (opRes.data as OperationalIntelligencePayload)
+      : null;
+  const deliveryReportData =
+    activeTab === "delivery_report" && opRes?.success
+      ? (opRes.data as DeliveryReportPayload)
+      : null;
 
   const selectedDealershipName = dealerships.find((d) => d._id === dealershipId)?.name;
 

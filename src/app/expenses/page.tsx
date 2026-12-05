@@ -17,6 +17,11 @@ import {
 } from "@/components/shared";
 import { formatShortDate } from "@/lib/utils";
 import { useDataQuery } from "@/hooks/useDataQuery";
+import {
+  useGetExpenseCategoriesQuery,
+  useGetLegacyAccountsQuery,
+  useCreateExpenseMutation,
+} from "@/redux/services/financeApi";
 
 interface ExpenseItem {
   _id: string;
@@ -40,8 +45,6 @@ interface OptionItem {
  * ExpensesPage - Refactored with Reusable Components adhering to SOLID
  */
 export default function ExpensesPage() {
-  const [categories, setCategories] = useState<OptionItem[]>([]);
-  const [accounts, setAccounts] = useState<OptionItem[]>([]);
   const [showModal, setShowModal] = useState(false);
 
   // Form State
@@ -52,7 +55,6 @@ export default function ExpensesPage() {
     payee: "",
     description: "",
   });
-  const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
   const {
@@ -67,35 +69,32 @@ export default function ExpensesPage() {
     url: "/api/v1/expenses",
   });
 
+  const { data: catRes } = useGetExpenseCategoriesQuery();
+  const { data: accRes } = useGetLegacyAccountsQuery();
+  const [createExpense, { isLoading: saving }] = useCreateExpenseMutation();
+
+  const categories = useMemo(
+    () => (catRes?.success && Array.isArray(catRes.data) ? (catRes.data as OptionItem[]) : []),
+    [catRes]
+  );
+  const accounts = useMemo(() => {
+    if (!accRes?.success || !Array.isArray(accRes.data)) return [];
+    const list = accRes.data as OptionItem[];
+    const liquid = list.filter((a) => a.type === "asset" || a.type === "bank" || a.type === "cash");
+    return liquid.length > 0 ? liquid : list;
+  }, [accRes]);
+
   useEffect(() => {
-    fetchOptions();
-  }, []);
-
-  const fetchOptions = async () => {
-    try {
-      const [catRes, accRes] = await Promise.all([
-        fetch("/api/v1/expenses/categories").then((r) => r.json()),
-        fetch("/api/v1/accounts").then((r) => r.json()),
-      ]);
-
-      if (catRes.success && catRes.data?.length > 0) {
-        setCategories(catRes.data);
-        setFormData((prev) => ({ ...prev, categoryId: catRes.data[0]._id }));
-      }
-
-      if (accRes.success && accRes.data?.length > 0) {
-        const liquid = accRes.data.filter(
-          (a: { type: string }) => a.type === "asset" || a.type === "bank" || a.type === "cash"
-        );
-        setAccounts(liquid.length > 0 ? liquid : accRes.data);
-        if (liquid.length > 0) {
-          setFormData((prev) => ({ ...prev, accountId: liquid[0]._id }));
-        }
-      }
-    } catch (err) {
-      console.error(err);
+    if (categories.length > 0 && !formData.categoryId) {
+      setFormData((prev) => ({ ...prev, categoryId: categories[0]._id }));
     }
-  };
+  }, [categories, formData.categoryId]);
+
+  useEffect(() => {
+    if (accounts.length > 0 && !formData.accountId) {
+      setFormData((prev) => ({ ...prev, accountId: accounts[0]._id }));
+    }
+  }, [accounts, formData.accountId]);
 
   const handleFormChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -106,21 +105,15 @@ export default function ExpensesPage() {
 
   const handleCreateExpense = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setFormError("");
 
     try {
-      const res = await fetch("/api/v1/expenses", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-          amount: parseFloat(formData.amount) || 0,
-        }),
-      });
+      const json = await createExpense({
+        ...formData,
+        amount: parseFloat(formData.amount) || 0,
+      }).unwrap();
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      if (!json.success) {
         throw new Error(json.message || "Failed to log expense");
       }
 
@@ -133,9 +126,10 @@ export default function ExpensesPage() {
       }));
       await refetch();
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : "Error logging expense");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error logging expense");
+      setFormError(msg);
     }
   };
 

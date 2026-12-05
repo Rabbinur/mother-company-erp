@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { Network, Plus, Search, AlertCircle, CheckCircle2 } from "lucide-react";
 import {
   MembershipTable,
@@ -13,12 +13,16 @@ import {
   type DealershipOption,
   ROLES,
 } from "@/components/dealership-memberships/MembershipModal";
+import {
+  useGetUsersQuery,
+  useGetDealershipsQuery,
+  useGetDealershipStaffQuery,
+  useCreateDealershipStaffMutation,
+  useUpdateDealershipStaffMutation,
+  useDeleteDealershipStaffMutation,
+} from "@/redux/services/customerApi";
 
 export default function DealershipMembershipsPage() {
-  const [memberships, setMemberships] = useState<DealershipMembershipItem[]>([]);
-  const [users, setUsers] = useState<UserOption[]>([]);
-  const [dealerships, setDealerships] = useState<DealershipOption[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [dealershipFilter, setDealershipFilter] = useState("all");
   const [roleFilter, setRoleFilter] = useState("all");
@@ -30,51 +34,33 @@ export default function DealershipMembershipsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [selectedMembership, setSelectedMembership] = useState<DealershipMembershipItem | null>(null);
-  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    fetchAuxiliaryData();
-  }, []);
+  const { data: uRes } = useGetUsersQuery();
+  const { data: dRes } = useGetDealershipsQuery({ limit: 100 });
+  const { data: mRes, isLoading, isFetching } = useGetDealershipStaffQuery({
+    dealershipId: dealershipFilter !== "all" ? dealershipFilter : undefined,
+    role: roleFilter !== "all" ? roleFilter : undefined,
+    status: statusFilter !== "all" ? statusFilter : undefined,
+  });
 
-  useEffect(() => {
-    fetchMemberships();
-  }, [dealershipFilter, roleFilter, statusFilter]);
+  const [createStaff, { isLoading: creating }] = useCreateDealershipStaffMutation();
+  const [updateStaff, { isLoading: updating }] = useUpdateDealershipStaffMutation();
+  const [deleteStaff] = useDeleteDealershipStaffMutation();
 
-  const fetchAuxiliaryData = async () => {
-    try {
-      const [uRes, dRes] = await Promise.all([
-        fetch("/api/v1/users?limit=100"),
-        fetch("/api/v1/dealerships?limit=100"),
-      ]);
-      const [uJson, dJson] = await Promise.all([uRes.json(), dRes.json()]);
-      if (uJson.success) setUsers(uJson.data || []);
-      if (dJson.success) setDealerships(dJson.data || []);
-    } catch {
-      // ignore
-    }
-  };
-
-  const fetchMemberships = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const params = new URLSearchParams();
-      if (dealershipFilter !== "all") params.append("dealershipId", dealershipFilter);
-      if (roleFilter !== "all") params.append("role", roleFilter);
-      if (statusFilter !== "all") params.append("status", statusFilter);
-
-      const res = await fetch(`/api/v1/dealership-memberships?${params.toString()}`);
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.message || "Failed to load staff memberships");
-      }
-      setMemberships(json.data || []);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error fetching memberships");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const users = useMemo(
+    () => (uRes?.success && Array.isArray(uRes.data) ? (uRes.data as UserOption[]) : []),
+    [uRes]
+  );
+  const dealerships = useMemo(
+    () => (dRes?.success && Array.isArray(dRes.data) ? (dRes.data as DealershipOption[]) : []),
+    [dRes]
+  );
+  const memberships = useMemo(
+    () => (mRes?.success && Array.isArray(mRes.data) ? (mRes.data as DealershipMembershipItem[]) : []),
+    [mRes]
+  );
+  const loading = isLoading || isFetching;
+  const saving = creating || updating;
 
   const handleOpenCreate = () => {
     setIsEditing(false);
@@ -90,33 +76,28 @@ export default function DealershipMembershipsPage() {
 
   const handleSave = async (payload: MembershipFormData) => {
     try {
-      setSaving(true);
       setError(null);
       setSuccess(null);
 
-      const url = isEditing && selectedMembership
-        ? `/api/v1/dealership-memberships/${selectedMembership._id}`
-        : "/api/v1/dealership-memberships";
-      const method = isEditing ? "PUT" : "POST";
+      const json =
+        isEditing && selectedMembership
+          ? await updateStaff({
+              id: selectedMembership._id,
+              body: payload as unknown as Record<string, unknown>,
+            }).unwrap()
+          : await createStaff(payload as unknown as Record<string, unknown>).unwrap();
 
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      if (!json.success) {
         throw new Error(json.message || `Failed to ${isEditing ? "update" : "assign"} membership`);
       }
 
       setSuccess(`Dealership staff allocation ${isEditing ? "updated" : "assigned"} successfully`);
       setModalOpen(false);
-      fetchMemberships();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error saving dealership membership");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error saving dealership membership");
+      setError(msg);
     }
   };
 
@@ -128,19 +109,17 @@ export default function DealershipMembershipsPage() {
     try {
       setError(null);
       setSuccess(null);
-      const res = await fetch(`/api/v1/dealership-memberships/${id}`, {
-        method: "DELETE",
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      const json = await deleteStaff(id).unwrap();
+      if (!json.success) {
         throw new Error(json.message || "Failed to revoke membership");
       }
 
       setSuccess("Membership revoked successfully");
-      fetchMemberships();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error revoking membership");
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error revoking membership");
+      setError(msg);
     }
   };
 

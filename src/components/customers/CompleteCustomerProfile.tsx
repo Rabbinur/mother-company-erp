@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Building2,
   Phone,
@@ -14,28 +14,15 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import type { CompleteCustomerProfileData } from "@/services/customer/CustomerProfileService";
+import { useGetCustomerProfileQuery } from "@/redux/services/customerApi";
 
 export function CompleteCustomerProfile({ customerId }: { customerId: string }) {
-  const [profile, setProfile] = useState<CompleteCustomerProfileData | null>(null);
-  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"accounts" | "orders" | "payments" | "returns" | "deliveries">("accounts");
 
-  useEffect(() => {
-    fetchProfile();
-  }, [customerId]);
-
-  const fetchProfile = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch(`/api/v1/customers/${customerId}/profile`);
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setProfile(data.data);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: res, isLoading: loading } = useGetCustomerProfileQuery(customerId, {
+    skip: !customerId,
+  });
+  const profile = res?.success ? (res.data as CompleteCustomerProfileData) : null;
 
   const handleDownload = (section: string, format: "csv" | "xlsx" | "pdf" = "csv") => {
     window.open(`/api/v1/customers/${customerId}/export?section=${section}&format=${format}`, "_blank");

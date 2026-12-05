@@ -1,35 +1,23 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { DeliveryHeader } from "@/components/delivery/DeliveryHeader";
 import { DispatchTable, type DispatchSummary } from "@/components/delivery/DispatchTable";
 import { CreateDispatchModal } from "@/components/delivery/CreateDispatchModal";
+import { useGetDispatchesQuery } from "@/redux/services/operationsApi";
 
 export default function DispatchesListPage() {
-  const [dispatches, setDispatches] = useState<DispatchSummary[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const fetchDispatches = async () => {
-    setIsLoading(true);
-    try {
-      const q = statusFilter ? `?status=${statusFilter}` : "";
-      const res = await fetch(`/api/v1/delivery/dispatches${q}`);
-      const data = await res.json();
-      if (data?.data?.dispatches) {
-        setDispatches(data.data.dispatches);
-      }
-    } catch {
-      // ignore
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchDispatches();
-  }, [statusFilter]);
+  const { data: res, isLoading: qLoading, isFetching, refetch: fetchDispatches } = useGetDispatchesQuery({
+    status: statusFilter || undefined,
+  });
+  const dispatches = useMemo(() => {
+    const d = res?.data as { dispatches?: DispatchSummary[] } | undefined;
+    return res?.success && Array.isArray(d?.dispatches) ? d.dispatches : [];
+  }, [res]);
+  const isLoading = qLoading || isFetching;
 
   return (
     <div className="container mx-auto px-4 py-6 max-w-7xl">

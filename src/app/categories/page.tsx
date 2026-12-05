@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/shared";
 import {
@@ -9,34 +9,27 @@ import {
   BrandItem,
 } from "@/components/categories/CategoryTaxonomyTables";
 import { CategoryModals } from "@/components/categories/CategoryModals";
+import { useGetCategoriesQuery, useGetBrandsQuery } from "@/redux/services/productApi";
 
 export default function CategoriesPage() {
-  const [categories, setCategories] = useState<CategoryItem[]>([]);
-  const [brands, setBrands] = useState<BrandItem[]>([]);
-  const [loading, setLoading] = useState(true);
-
   const [showCatModal, setShowCatModal] = useState(false);
   const [showBrandModal, setShowBrandModal] = useState(false);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  const { data: catRes, isLoading: catLoading, refetch: refetchCats } = useGetCategoriesQuery();
+  const { data: brandRes, isLoading: brandLoading, refetch: refetchBrands } = useGetBrandsQuery();
 
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const [cRes, bRes] = await Promise.all([
-        fetch("/api/v1/categories").then((r) => r.json()),
-        fetch("/api/v1/brands").then((r) => r.json()),
-      ]);
-
-      if (cRes.success) setCategories(cRes.data || []);
-      if (bRes.success) setBrands(bRes.data || []);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
+  const categories = useMemo(
+    () => (catRes?.success && Array.isArray(catRes.data) ? (catRes.data as CategoryItem[]) : []),
+    [catRes]
+  );
+  const brands = useMemo(
+    () => (brandRes?.success && Array.isArray(brandRes.data) ? (brandRes.data as BrandItem[]) : []),
+    [brandRes]
+  );
+  const loading = catLoading || brandLoading;
+  const fetchData = () => {
+    void refetchCats();
+    void refetchBrands();
   };
 
   return (

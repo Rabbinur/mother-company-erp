@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Building, AlertCircle, CheckCircle2 } from "lucide-react";
 import { LegalEntityGateBanner } from "@/components/business/LegalEntityGateBanner";
 import { BusinessProfileForm, type BusinessFormData } from "@/components/business/BusinessProfileForm";
+import { useGetBusinessQuery, useUpdateBusinessMutation } from "@/redux/services/customerApi";
 
 interface BusinessProfile {
   _id: string;
@@ -26,56 +27,29 @@ interface BusinessProfile {
 }
 
 export default function BusinessSettingsPage() {
-  const [business, setBusiness] = useState<BusinessProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchBusiness();
-  }, []);
-
-  const fetchBusiness = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await fetch("/api/v1/business");
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.message || "Failed to load business profile");
-      }
-      setBusiness(json.data);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error fetching business details");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: bizRes, isLoading: loading } = useGetBusinessQuery();
+  const [updateBusiness, { isLoading: saving }] = useUpdateBusinessMutation();
+  const business = (bizRes?.success ? (bizRes.data as BusinessProfile) : null);
 
   const handleSave = async (formData: BusinessFormData) => {
     try {
-      setSaving(true);
       setError(null);
       setSuccess(null);
 
-      const res = await fetch("/api/v1/business", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      const json = await updateBusiness(formData as unknown as Record<string, unknown>).unwrap();
+      if (!json.success) {
         throw new Error(json.message || "Failed to update business profile");
       }
 
-      setBusiness(json.data);
       setSuccess("Business profile updated successfully");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error updating business details");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error updating business details");
+      setError(msg);
     }
   };
 

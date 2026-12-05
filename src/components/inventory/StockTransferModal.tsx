@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Modal, FormField, Input, Textarea } from "@/components/shared";
+import { useTransferInventoryMutation } from "@/redux/services/inventoryApi";
 
 interface OptionItem {
   _id: string;
@@ -30,48 +31,42 @@ export function StockTransferModal({
   const [variantId, setVariantId] = useState("");
   const [quantity, setQuantity] = useState("");
   const [notes, setNotes] = useState("");
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [transferInventory, { isLoading: saving }] = useTransferInventoryMutation();
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setError("");
 
     if (fromWarehouseId === toWarehouseId) {
       setError("Source and destination warehouses cannot be the same");
-      setSaving(false);
       return;
     }
 
     try {
-      const res = await fetch("/api/v1/inventory/transfers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          dealershipId,
-          fromWarehouseId,
-          toWarehouseId,
-          productId,
-          variantId,
-          quantity: parseFloat(quantity) || 0,
-          notes,
-        }),
-      });
+      const json = await transferInventory({
+        dealershipId,
+        fromWarehouseId,
+        toWarehouseId,
+        productId,
+        variantId,
+        quantity: parseFloat(quantity) || 0,
+        notes,
+      }).unwrap();
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      if (!json.success) {
         throw new Error(json.message || "Failed to transfer stock");
       }
 
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error executing transfer");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error executing transfer");
+      setError(msg);
     }
   };
 

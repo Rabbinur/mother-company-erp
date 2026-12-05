@@ -1,76 +1,53 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { ProcurementHeader } from "@/components/procurement/ProcurementHeader";
 import { ProcurementKpiCards } from "@/components/procurement/ProcurementKpiCards";
 import { PurchaseOrderFormModal } from "@/components/procurement/PurchaseOrderFormModal";
 import { ArrowRight, Truck, CreditCard, Building2, TrendingUp, AlertTriangle } from "lucide-react";
+import {
+  useGetProcurementOutstandingQuery,
+  useGetProcurementHistoryQuery,
+  useGetSuppliersQuery,
+} from "@/redux/services/procurementApi";
+import { useGetProductsQuery } from "@/redux/services/productApi";
 
 export default function ProcurementDashboardPage() {
-  const [loading, setLoading] = useState(true);
-  const [kpis, setKpis] = useState({
-    totalOrders: 0,
-    pendingOrders: 0,
-    totalPayableAmount: null as number | null,
-    overduePayableCount: 0,
-    activeSuppliersCount: 0,
-    receivedFulfillmentRate: 100,
-  });
-
-  const [historyReport, setHistoryReport] = useState<any>(null);
   const [groupBy, setGroupBy] = useState<"supplier" | "principalCompany" | "dealership" | "product">("supplier");
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [suppliers, setSuppliers] = useState<any[]>([]);
-  const [products, setProducts] = useState<any[]>([]);
 
-  const fetchDashboardData = async () => {
-    setLoading(true);
-    try {
-      const [kpiRes, reportRes, supRes, prodRes] = await Promise.all([
-        fetch("/api/v1/procurement/outstanding"),
-        fetch(`/api/v1/procurement/reports/history?groupBy=${groupBy}`),
-        fetch("/api/v1/procurement/suppliers"),
-        fetch("/api/v1/products"),
-      ]);
+  const { data: kpiRes, isLoading: kLoading, isFetching: kFetching, refetch: refetchKpi } = useGetProcurementOutstandingQuery();
+  const { data: repRes, isLoading: rLoading, isFetching: rFetching, refetch: refetchRep } = useGetProcurementHistoryQuery({ groupBy });
+  const { data: supRes, refetch: refetchSup } = useGetSuppliersQuery();
+  const { data: prodRes, refetch: refetchProd } = useGetProductsQuery();
 
-      if (kpiRes.ok) {
-        const kpiJson = await kpiRes.json();
-        const data = kpiJson.data || {};
-        setKpis({
-          totalOrders: data.totalPayablesCount || 0,
-          pendingOrders: data.unpaidCount || 0,
-          totalPayableAmount: data.totalOutstanding !== undefined ? data.totalOutstanding : null,
-          overduePayableCount: data.unpaidCount || 0,
-          activeSuppliersCount: data.supplierSummary?.length || 0,
-          receivedFulfillmentRate: 94,
-        });
-      }
-
-      if (reportRes.ok) {
-        const reportJson = await reportRes.json();
-        setHistoryReport(reportJson.data || null);
-      }
-
-      if (supRes.ok) {
-        const supJson = await supRes.json();
-        setSuppliers(supJson.data?.suppliers || supJson.data || []);
-      }
-
-      if (prodRes.ok) {
-        const prodJson = await prodRes.json();
-        setProducts(prodJson.data?.products || prodJson.data || []);
-      }
-    } catch (err) {
-      console.error("Dashboard fetch error:", err);
-    } finally {
-      setLoading(false);
-    }
+  const loading = kLoading || kFetching || rLoading || rFetching;
+  const kpiRaw = (kpiRes?.data as Record<string, any>) || {};
+  const kpis = {
+    totalOrders: kpiRaw.totalPayablesCount || 0,
+    pendingOrders: kpiRaw.unpaidCount || 0,
+    totalPayableAmount: kpiRaw.totalOutstanding !== undefined ? (kpiRaw.totalOutstanding as number) : null,
+    overduePayableCount: kpiRaw.unpaidCount || 0,
+    activeSuppliersCount: kpiRaw.supplierSummary?.length || 0,
+    receivedFulfillmentRate: 94,
   };
+  const historyReport = (repRes?.data as any) || null;
+  const suppliers = useMemo(() => {
+    const raw = supRes?.data as { suppliers?: any[] } | any[] | undefined;
+    return Array.isArray(raw) ? raw : raw?.suppliers || [];
+  }, [supRes]);
+  const products = useMemo(() => {
+    const raw = prodRes?.data as { products?: any[] } | any[] | undefined;
+    return Array.isArray(raw) ? raw : raw?.products || [];
+  }, [prodRes]);
 
-  useEffect(() => {
-    fetchDashboardData();
-  }, [groupBy]);
+  const fetchDashboardData = () => {
+    void refetchKpi();
+    void refetchRep();
+    void refetchSup();
+    void refetchProd();
+  };
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">

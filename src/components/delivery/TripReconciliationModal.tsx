@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { X, CheckCircle2, AlertCircle, DollarSign, Package } from "lucide-react";
+import { useDispatchActionMutation } from "@/redux/services/operationsApi";
 
 interface TripReconciliationModalProps {
   isOpen: boolean;
@@ -18,8 +19,8 @@ export function TripReconciliationModal({
 }: TripReconciliationModalProps) {
   const [cashDeposited, setCashDeposited] = useState<number>(0);
   const [notes, setNotes] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dispatchAction, { isLoading: isSubmitting }] = useDispatchActionMutation();
 
   if (!isOpen || !dispatch) return null;
 
@@ -49,28 +50,22 @@ export function TripReconciliationModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
     setError(null);
 
     try {
-      const res = await fetch(`/api/v1/delivery/dispatches/${dispatch._id}/close`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const data = await dispatchAction({
+        id: dispatch._id,
+        action: "close",
+        body: {
           cashDeposited,
           notes: notes.trim() || undefined,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to reconcile trip");
+        },
+      }).unwrap();
 
       onSuccess(data.data);
       onClose();
     } catch (err: any) {
-      setError(err.message || "An error occurred");
-    } finally {
-      setIsSubmitting(false);
+      setError(err?.data?.message || err.message || "An error occurred");
     }
   };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { Store, Plus, Search, AlertCircle, CheckCircle2 } from "lucide-react";
 import { DealershipTable, type DealershipItem } from "@/components/dealerships/DealershipTable";
 import {
@@ -8,11 +8,15 @@ import {
   type DealershipFormData,
   type PrincipalOption,
 } from "@/components/dealerships/DealershipModal";
+import {
+  useGetPrincipalCompaniesQuery,
+  useGetDealershipsQuery,
+  useCreateDealershipMutation,
+  useUpdateDealershipMutation,
+  useDeleteDealershipMutation,
+} from "@/redux/services/customerApi";
 
 export default function DealershipsPage() {
-  const [dealerships, setDealerships] = useState<DealershipItem[]>([]);
-  const [principals, setPrincipals] = useState<PrincipalOption[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [principalFilter, setPrincipalFilter] = useState("all");
@@ -23,49 +27,28 @@ export default function DealershipsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [selectedDealership, setSelectedDealership] = useState<DealershipItem | null>(null);
-  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    fetchPrincipals();
-  }, []);
+  const { data: pRes } = useGetPrincipalCompaniesQuery({ limit: 100 });
+  const { data: dRes, isLoading, isFetching } = useGetDealershipsQuery({
+    search: search || undefined,
+    status: statusFilter !== "all" ? statusFilter : undefined,
+    principalCompanyId: principalFilter !== "all" ? principalFilter : undefined,
+  });
 
-  useEffect(() => {
-    fetchDealerships();
-  }, [search, statusFilter, principalFilter]);
+  const [createDealership, { isLoading: creating }] = useCreateDealershipMutation();
+  const [updateDealership, { isLoading: updating }] = useUpdateDealershipMutation();
+  const [deleteDealership] = useDeleteDealershipMutation();
 
-  const fetchPrincipals = async () => {
-    try {
-      const res = await fetch("/api/v1/principal-companies?limit=100");
-      const json = await res.json();
-      if (json.success) {
-        setPrincipals(json.data || []);
-      }
-    } catch {
-      // ignore
-    }
-  };
-
-  const fetchDealerships = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const params = new URLSearchParams();
-      if (search) params.append("search", search);
-      if (statusFilter !== "all") params.append("status", statusFilter);
-      if (principalFilter !== "all") params.append("principalCompanyId", principalFilter);
-
-      const res = await fetch(`/api/v1/dealerships?${params.toString()}`);
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.message || "Failed to load dealerships");
-      }
-      setDealerships(json.data || []);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error fetching dealerships");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const principals = useMemo(
+    () => (pRes?.success && Array.isArray(pRes.data) ? (pRes.data as PrincipalOption[]) : []),
+    [pRes]
+  );
+  const dealerships = useMemo(
+    () => (dRes?.success && Array.isArray(dRes.data) ? (dRes.data as DealershipItem[]) : []),
+    [dRes]
+  );
+  const loading = isLoading || isFetching;
+  const saving = creating || updating;
 
   const handleOpenCreate = () => {
     setIsEditing(false);
@@ -81,33 +64,28 @@ export default function DealershipsPage() {
 
   const handleSave = async (payload: DealershipFormData) => {
     try {
-      setSaving(true);
       setError(null);
       setSuccess(null);
 
-      const url = isEditing && selectedDealership
-        ? `/api/v1/dealerships/${selectedDealership._id}`
-        : "/api/v1/dealerships";
-      const method = isEditing ? "PUT" : "POST";
+      const json =
+        isEditing && selectedDealership
+          ? await updateDealership({
+              id: selectedDealership._id,
+              body: payload as unknown as Record<string, unknown>,
+            }).unwrap()
+          : await createDealership(payload as unknown as Record<string, unknown>).unwrap();
 
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      if (!json.success) {
         throw new Error(json.message || `Failed to ${isEditing ? "update" : "create"} dealership`);
       }
 
       setSuccess(`Dealership ${isEditing ? "updated" : "created"} successfully`);
       setModalOpen(false);
-      fetchDealerships();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error saving dealership");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error saving dealership");
+      setError(msg);
     }
   };
 
@@ -119,19 +97,17 @@ export default function DealershipsPage() {
     try {
       setError(null);
       setSuccess(null);
-      const res = await fetch(`/api/v1/dealerships/${id}`, {
-        method: "DELETE",
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      const json = await deleteDealership(id).unwrap();
+      if (!json.success) {
         throw new Error(json.message || "Failed to delete dealership");
       }
 
       setSuccess("Dealership removed successfully");
-      fetchDealerships();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error deleting dealership");
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error deleting dealership");
+      setError(msg);
     }
   };
 

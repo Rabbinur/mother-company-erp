@@ -1,80 +1,68 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState } from "react";
 import { Bell, AlertTriangle, Play, Settings, Activity, RefreshCw, ShieldAlert } from "lucide-react";
 import { AlertsList, RulesConfigList, ExecutionHistory, SchedulerControlCard } from "@/components/automation";
+import {
+  useGetAutomationEventsQuery,
+  useGetAutomationRulesQuery,
+  useGetAutomationRunStatusQuery,
+  useGetAutomationSchedulerQuery,
+  useRunAutomationMutation,
+  useSaveAutomationSchedulerMutation,
+  useAutomationEventActionMutation,
+  useCreateAutomationRuleMutation,
+} from "@/redux/services/operationsApi";
 
 export default function AutomationDashboardPage() {
   const [activeTab, setActiveTab] = useState<"alerts" | "rules" | "history">("alerts");
-  const [loading, setLoading] = useState<boolean>(true);
-  const [evaluating, setEvaluating] = useState<boolean>(false);
   const [loadingActionId, setLoadingActionId] = useState<string | null>(null);
   const [loadingRuleKey, setLoadingRuleKey] = useState<string | null>(null);
-
-  const [events, setEvents] = useState<any[]>([]);
-  const [rules, setRules] = useState<any[]>([]);
-  const [executions, setExecutions] = useState<any[]>([]);
   const [dealershipId] = useState<string>("all");
-  const [schedulerSetting, setSchedulerSetting] = useState<{
-    enabled: boolean;
-    canToggle: boolean;
-    lastToggledAt?: string | null;
-    toggledByEmail?: string | null;
-    lastExecution?: any;
-    nextScheduledExecution?: string | null;
-  }>({ enabled: true, canToggle: false });
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const dParam = dealershipId !== "all" ? `&dealershipId=${dealershipId}` : "";
-      const [eventsRes, rulesRes, execRes, schedRes] = await Promise.all([
-        fetch(`/api/v1/automation/events?status=OPEN${dParam}`).then((r) => r.json()),
-        fetch(`/api/v1/automation/rules?${dParam}`).then((r) => r.json()),
-        fetch("/api/v1/automation/run").then((r) => r.json()),
-        fetch("/api/v1/automation/scheduler").then((r) => r.json()),
-      ]);
+  const dParam = dealershipId !== "all" ? `&dealershipId=${dealershipId}` : "";
+  const { data: eventsRes, isLoading: eLoading, refetch: refetchEvents } = useGetAutomationEventsQuery(`status=OPEN${dParam}`);
+  const { data: rulesRes, isLoading: rLoading, refetch: refetchRules } = useGetAutomationRulesQuery(dParam ? dParam.slice(1) : undefined);
+  const { data: execRes, isLoading: exLoading, refetch: refetchExecs } = useGetAutomationRunStatusQuery();
+  const { data: schedRes, isLoading: scLoading, refetch: refetchSched } = useGetAutomationSchedulerQuery();
 
-      if (eventsRes?.success) setEvents(eventsRes.data.events || []);
-      if (rulesRes?.success) setRules(rulesRes.data || []);
-      if (execRes?.success) setExecutions(execRes.data || []);
-      if (schedRes?.success) setSchedulerSetting(schedRes.data);
-    } catch {
-      // Safe fallback
-    } finally {
-      setLoading(false);
-    }
-  }, [dealershipId]);
+  const [runAutomation, { isLoading: evaluating }] = useRunAutomationMutation();
+  const [saveScheduler] = useSaveAutomationSchedulerMutation();
+  const [eventAction] = useAutomationEventActionMutation();
+  const [updateRule] = useCreateAutomationRuleMutation();
 
-  useEffect(() => { loadData(); }, [loadData]);
+  const loading = eLoading || rLoading || exLoading || scLoading;
+  const events: any[] = (eventsRes?.success ? ((eventsRes.data as { events?: any[] })?.events || []) : []);
+  const rules: any[] = (rulesRes?.success && Array.isArray(rulesRes.data) ? rulesRes.data : []);
+  const executions: any[] = (execRes?.success && Array.isArray(execRes.data) ? execRes.data : []);
+  const schedulerSetting = (schedRes?.success && schedRes.data
+    ? (schedRes.data as {
+        enabled: boolean;
+        canToggle: boolean;
+        lastToggledAt?: string | null;
+        toggledByEmail?: string | null;
+        lastExecution?: any;
+        nextScheduledExecution?: string | null;
+      })
+    : { enabled: true, canToggle: false });
+
+  const loadData = async () => {
+    await Promise.all([refetchEvents(), refetchRules(), refetchExecs(), refetchSched()]);
+  };
 
   const handleEvaluateNow = async () => {
-    setEvaluating(true);
     try {
-      const res = await fetch("/api/v1/automation/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dealershipId: dealershipId !== "all" ? dealershipId : undefined }),
-      });
-      const data = await res.json();
-      if (data?.success) await loadData();
-    } finally {
-      setEvaluating(false);
+      await runAutomation().unwrap();
+      await loadData();
+    } catch {
+      // Safe fallback
     }
   };
 
   const handleToggleScheduler = async (newEnabled: boolean) => {
     try {
-      const res = await fetch("/api/v1/automation/scheduler", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled: newEnabled }),
-      });
-      const data = await res.json();
-      if (data?.success) {
-        setSchedulerSetting((prev) => ({ ...prev, enabled: newEnabled, lastToggledAt: new Date().toISOString() }));
-        await loadData();
-      }
+      await saveScheduler({ enabled: newEnabled }).unwrap();
+      await loadData();
     } catch {
       // Safe fallback
     }
@@ -83,13 +71,7 @@ export default function AutomationDashboardPage() {
   const handleAction = async (eventId: string, action: "ACKNOWLEDGE" | "RESOLVE" | "DISMISS") => {
     setLoadingActionId(eventId);
     try {
-      const res = await fetch(`/api/v1/automation/events/${eventId}/action`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
-      });
-      const data = await res.json();
-      if (data?.success) setEvents((prev) => prev.filter((e) => e._id !== eventId));
+      await eventAction({ id: eventId, body: { action } }).unwrap();
     } finally {
       setLoadingActionId(null);
     }
@@ -98,13 +80,11 @@ export default function AutomationDashboardPage() {
   const handleToggleRule = async (ruleKey: string, enabled: boolean) => {
     setLoadingRuleKey(ruleKey);
     try {
-      const res = await fetch("/api/v1/automation/rules", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ruleKey, enabled, dealershipId: dealershipId !== "all" ? dealershipId : undefined }),
-      });
-      const data = await res.json();
-      if (data?.success) setRules((prev) => prev.map((r) => (r.ruleKey === ruleKey ? { ...r, enabled } : r)));
+      await updateRule({
+        ruleKey,
+        enabled,
+        dealershipId: dealershipId !== "all" ? dealershipId : undefined,
+      }).unwrap();
     } finally {
       setLoadingRuleKey(null);
     }

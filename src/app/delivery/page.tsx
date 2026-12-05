@@ -1,34 +1,21 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { DeliveryHeader } from "@/components/delivery/DeliveryHeader";
 import { DeliveryKpiCards } from "@/components/delivery/DeliveryKpiCards";
 import { DispatchTable, type DispatchSummary } from "@/components/delivery/DispatchTable";
 import { CreateDispatchModal } from "@/components/delivery/CreateDispatchModal";
+import { useGetDispatchesQuery } from "@/redux/services/operationsApi";
 
 export default function DeliveryDashboardPage() {
-  const [dispatches, setDispatches] = useState<DispatchSummary[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const fetchDispatches = async () => {
-    setIsLoading(true);
-    try {
-      const res = await fetch("/api/v1/delivery/dispatches?limit=25");
-      const data = await res.json();
-      if (data?.data?.dispatches) {
-        setDispatches(data.data.dispatches);
-      }
-    } catch {
-      // ignore
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchDispatches();
-  }, []);
+  const { data: res, isLoading, isFetching, refetch: fetchDispatches } = useGetDispatchesQuery({ limit: 25 });
+  const dispatches = useMemo(() => {
+    const d = res?.data as { dispatches?: DispatchSummary[] } | undefined;
+    return res?.success && Array.isArray(d?.dispatches) ? d.dispatches : [];
+  }, [res]);
+  const loading = isLoading || isFetching;
 
   const totalTrips = dispatches.length;
   const inTransitCount = dispatches.filter((d) => d.status === "IN_TRANSIT").length;

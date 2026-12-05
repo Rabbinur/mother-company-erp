@@ -1,8 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Bell, User, CheckCircle2, AlertTriangle } from "lucide-react";
 import { formatShortDate } from "@/lib/utils";
+import {
+  useGetNotificationsQuery,
+  useMarkNotificationsReadMutation,
+} from "@/redux/services/operationsApi";
 
 interface HeaderProps {
   userName?: string;
@@ -19,36 +23,18 @@ interface NotificationItem {
 }
 
 export function Header({ userName = "Administrator", userRole = "super_admin" }: HeaderProps) {
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const { data: notifRes } = useGetNotificationsQuery();
+  const [markRead] = useMarkNotificationsReadMutation();
 
-  useEffect(() => {
-    fetchNotifications();
-  }, []);
-
-  const fetchNotifications = async () => {
-    try {
-      const res = await fetch("/api/v1/notifications");
-      const json = await res.json();
-      if (json.success && Array.isArray(json.data)) {
-        setNotifications(json.data);
-        setUnreadCount(json.data.filter((n: NotificationItem) => !n.isRead).length);
-      }
-    } catch {
-      // fallback
-    }
-  };
+  const notifications = Array.isArray(notifRes?.data)
+    ? (notifRes.data as NotificationItem[])
+    : [];
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   const markAllRead = async () => {
     try {
-      await fetch("/api/v1/notifications", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
-      });
-      setUnreadCount(0);
-      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      await markRead({}).unwrap();
     } catch {
       // ignore
     }

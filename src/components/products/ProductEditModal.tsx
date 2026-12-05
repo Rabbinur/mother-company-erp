@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { X, Pencil } from "lucide-react";
 import type { ProductItem } from "./ProductTable";
+import { useUpdateProductMutation } from "@/redux/services/productApi";
 
 interface CategoryOption {
   _id: string;
@@ -26,8 +27,8 @@ export function ProductEditModal({
   const [categoryId, setCategoryId] = useState("");
   const [unit, setUnit] = useState("pcs");
   const [status, setStatus] = useState<"active" | "inactive">("active");
-  const [saving, setSaving] = useState(false);
   const [modalError, setModalError] = useState("");
+  const [updateProduct, { isLoading: saving }] = useUpdateProductMutation();
 
   useEffect(() => {
     if (product) {
@@ -43,32 +44,30 @@ export function ProductEditModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setModalError("");
 
     try {
-      const res = await fetch(`/api/v1/products/${product._id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const json = await updateProduct({
+        id: product._id,
+        body: {
           name: name.trim(),
           categoryId: categoryId || undefined,
           unit: unit.trim() || "pcs",
           status,
-        }),
-      });
+        },
+      }).unwrap();
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      if (!json.success) {
         throw new Error(json.message || "Failed to update product");
       }
 
       onUpdated();
       onClose();
     } catch (err: unknown) {
-      setModalError(err instanceof Error ? err.message : "Failed to update product");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Failed to update product");
+      setModalError(msg);
     }
   };
 

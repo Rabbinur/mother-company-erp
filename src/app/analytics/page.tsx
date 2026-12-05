@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import {
   Package,
@@ -25,6 +25,8 @@ import {
   DemandForecastTab,
 } from "@/components/analytics";
 import type { OperationalAnalyticsPayload } from "@/services/analytics/types";
+import { useGetDealershipsQuery } from "@/redux/services/customerApi";
+import { useGetOperationalAnalyticsQuery } from "@/redux/services/operationsApi";
 
 export default function OperationalAnalyticsPage() {
   const [activeTab, setActiveTab] = useState<AnalyticsTab>("products");
@@ -32,63 +34,41 @@ export default function OperationalAnalyticsPage() {
     preset: "last_30_days",
   });
 
-  const [data, setData] = useState<OperationalAnalyticsPayload | null>(null);
-  const [dealerships, setDealerships] = useState<DealershipOption[]>([]);
-  const [principalCompanies, setPrincipalCompanies] = useState<PrincipalCompanyOption[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data: dRes } = useGetDealershipsQuery();
+  const dealerships = useMemo(
+    () => (dRes?.success && Array.isArray(dRes.data) ? (dRes.data as DealershipOption[]) : []),
+    [dRes]
+  );
+  const principalCompanies: PrincipalCompanyOption[] = [];
 
-  useEffect(() => {
-    async function loadDealerships() {
-      try {
-        const res = await fetch("/api/v1/dealerships");
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && Array.isArray(json.data)) {
-            setDealerships(json.data);
-          }
-        }
-      } catch (e) {
-        console.warn("Failed to load dealerships:", e);
-      }
-    }
-    loadDealerships();
-  }, []);
+  const queryParams = useMemo(
+    () => ({
+      period: filters.preset || undefined,
+      startDate: filters.startDate || undefined,
+      endDate: filters.endDate || undefined,
+      dealershipId: filters.dealershipId || undefined,
+      principalCompanyId: filters.principalCompanyId || undefined,
+    }),
+    [filters]
+  );
 
-  const fetchAnalyticsData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const {
+    data: aRes,
+    isLoading,
+    isFetching,
+    isError,
+    error: rtkError,
+    refetch: fetchAnalyticsData,
+  } = useGetOperationalAnalyticsQuery(queryParams);
 
-      const params = new URLSearchParams();
-      if (filters.preset) params.set("period", filters.preset);
-      if (filters.startDate) params.set("startDate", filters.startDate);
-      if (filters.endDate) params.set("endDate", filters.endDate);
-      if (filters.dealershipId) params.set("dealershipId", filters.dealershipId);
-      if (filters.principalCompanyId) params.set("principalCompanyId", filters.principalCompanyId);
-
-      const res = await fetch(`/api/v1/analytics/operational?${params.toString()}`);
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.message || `Server error (${res.status})`);
-      }
-
-      const json = await res.json();
-      if (!json.success) {
-        throw new Error(json.message || "Failed to load operational analytics");
-      }
-
-      setData(json.data);
-    } catch (err: any) {
-      setError(err.message || "An unexpected error occurred while loading analytics");
-    } finally {
-      setLoading(false);
-    }
-  }, [filters]);
-
-  useEffect(() => {
-    fetchAnalyticsData();
-  }, [fetchAnalyticsData]);
+  const data = (aRes?.success ? (aRes.data as OperationalAnalyticsPayload) : null);
+  const loading = isLoading || isFetching;
+  const error = isError
+    ? (rtkError as { data?: { message?: string } })?.data?.message ||
+      "Failed to load operational analytics"
+    : aRes && !aRes.success
+    ? aRes.message || "Failed to load operational analytics"
+    : null;
 
   const canViewCosts = true; // Secured server-side by API route
 

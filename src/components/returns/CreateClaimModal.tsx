@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { X, ShieldAlert, AlertCircle } from "lucide-react";
+import { useCreateClaimMutation } from "@/redux/services/operationsApi";
 
 interface CreateClaimModalProps {
   isOpen: boolean;
@@ -24,7 +25,7 @@ export function CreateClaimModal({
   const [claimedAmount, setClaimedAmount] = useState("");
   const [incidentDate, setIncidentDate] = useState(new Date().toISOString().split("T")[0]);
   const [calculationBasis, setCalculationBasis] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [createClaim, { isLoading: loading }] = useCreateClaimMutation();
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
@@ -42,34 +43,22 @@ export function CreateClaimModal({
     }
 
     try {
-      setLoading(true);
       setError(null);
 
-      const res = await fetch("/api/v1/claims", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: title.trim(),
-          category,
-          claimedAgainstType,
-          claimedAmount: amt,
-          incidentDate: new Date(incidentDate),
-          calculationBasis: calculationBasis.trim() || undefined,
-          dealershipId: dealershipId || undefined,
-        }),
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.message || "Failed to submit claim");
-      }
+      await createClaim({
+        title: title.trim(),
+        category,
+        claimedAgainstType,
+        claimedAmount: amt,
+        incidentDate: new Date(incidentDate),
+        calculationBasis: calculationBasis.trim() || undefined,
+        dealershipId: dealershipId || undefined,
+      }).unwrap();
 
       onSuccess();
       onClose();
     } catch (err: any) {
-      setError(err.message || "Failed to submit claim");
-    } finally {
-      setLoading(false);
+      setError(err?.data?.message || err?.message || "Failed to submit claim");
     }
   };
 

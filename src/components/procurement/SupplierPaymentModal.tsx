@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { X, CreditCard, AlertCircle, CheckCircle2 } from "lucide-react";
 import { SupplierPayableRow } from "./SupplierPayableTable";
+import { useRecordSupplierPaymentMutation } from "@/redux/services/procurementApi";
 
 interface SupplierPaymentModalProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ export function SupplierPaymentModal({
   onSuccess,
   payable,
 }: SupplierPaymentModalProps) {
+  const [recordSupplierPayment, { isLoading: loading }] = useRecordSupplierPaymentMutation();
   if (!isOpen || !payable) return null;
 
   const [paymentAmount, setPaymentAmount] = useState(payable.outstandingBalance.toString());
@@ -25,7 +27,6 @@ export function SupplierPaymentModal({
   const [reference, setReference] = useState("");
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split("T")[0]);
   const [notes, setNotes] = useState("");
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const supplierName =
@@ -48,37 +49,25 @@ export function SupplierPaymentModal({
       return;
     }
 
-    setLoading(true);
     setError(null);
 
     try {
       const idempotencyKey = `PAY-${payable._id}-${Date.now()}`;
-      const res = await fetch("/api/v1/procurement/payments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          payableId: payable._id,
-          amount: numPayment,
-          cashDiscountEarned: numDiscount,
-          paymentMethod,
-          reference: reference.trim() || undefined,
-          paymentDate,
-          notes: notes.trim() || undefined,
-          idempotencyKey,
-        }),
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || json.message || "Failed to record payment");
-      }
+      await recordSupplierPayment({
+        payableId: payable._id,
+        amount: numPayment,
+        cashDiscountEarned: numDiscount,
+        paymentMethod,
+        reference: reference.trim() || undefined,
+        paymentDate,
+        notes: notes.trim() || undefined,
+        idempotencyKey,
+      }).unwrap();
 
       onSuccess();
       onClose();
     } catch (err: any) {
-      setError(err.message || "Failed to submit supplier payment");
-    } finally {
-      setLoading(false);
+      setError(err?.data?.error || err?.data?.message || err?.message || "Failed to record payment");
     }
   };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useMemo } from "react";
 import {
   BarChart3,
   TrendingUp,
@@ -23,6 +23,8 @@ import {
   FinancialAnalyticsSection,
   InventoryAnalyticsSection,
 } from "@/components/dashboard";
+import { useGetDealershipsQuery } from "@/redux/services/customerApi";
+import { useGetDashboardExecutiveQuery } from "@/redux/services/operationsApi";
 
 export default function ExecutiveDashboardPage() {
   const [activeTab, setActiveTab] = useState<DashboardTab>("overview");
@@ -30,65 +32,41 @@ export default function ExecutiveDashboardPage() {
     preset: "last_30_days",
   });
 
-  const [data, setData] = useState<ExecutiveDashboardData | null>(null);
-  const [dealerships, setDealerships] = useState<DealershipOption[]>([]);
-  const [principalCompanies, setPrincipalCompanies] = useState<PrincipalCompanyOption[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data: dealershipRes } = useGetDealershipsQuery();
+  const dealerships = useMemo(
+    () => (Array.isArray(dealershipRes?.data) ? (dealershipRes.data as DealershipOption[]) : []),
+    [dealershipRes]
+  );
+  const principalCompanies: PrincipalCompanyOption[] = [];
 
-  // Load available dealerships for filtering
-  useEffect(() => {
-    async function loadOptions() {
-      try {
-        const dRes = await fetch("/api/v1/dealerships");
-        if (dRes.ok) {
-          const dJson = await dRes.json();
-          if (dJson.success && Array.isArray(dJson.data)) {
-            setDealerships(dJson.data);
-          }
-        }
-      } catch (e) {
-        console.warn("Failed to load dealership options:", e);
-      }
-    }
-    loadOptions();
-  }, []);
+  const queryParams = useMemo(
+    () => ({
+      period: filters.preset,
+      startDate: filters.startDate,
+      endDate: filters.endDate,
+      dealershipId: filters.dealershipId,
+      principalCompanyId: filters.principalCompanyId,
+    }),
+    [filters]
+  );
 
-  // Fetch executive dashboard data
-  const fetchDashboardData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
+  const {
+    data: dashRes,
+    isLoading,
+    isFetching,
+    isError,
+    error: rtkError,
+    refetch: fetchDashboardData,
+  } = useGetDashboardExecutiveQuery(queryParams);
 
-      const params = new URLSearchParams();
-      if (filters.preset) params.set("period", filters.preset);
-      if (filters.startDate) params.set("startDate", filters.startDate);
-      if (filters.endDate) params.set("endDate", filters.endDate);
-      if (filters.dealershipId) params.set("dealershipId", filters.dealershipId);
-      if (filters.principalCompanyId) params.set("principalCompanyId", filters.principalCompanyId);
-
-      const res = await fetch(`/api/v1/dashboard/executive?${params.toString()}`);
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.message || `Server error (${res.status})`);
-      }
-
-      const json = await res.json();
-      if (!json.success) {
-        throw new Error(json.message || "Failed to load executive analytics");
-      }
-
-      setData(json.data);
-    } catch (err: any) {
-      setError(err.message || "An unexpected error occurred while loading dashboard");
-    } finally {
-      setLoading(false);
-    }
-  }, [filters]);
-
-  useEffect(() => {
-    fetchDashboardData();
-  }, [fetchDashboardData]);
+  const data = (dashRes?.success ? (dashRes.data as ExecutiveDashboardData) : null);
+  const loading = isLoading || isFetching;
+  const error = isError
+    ? (rtkError as { data?: { message?: string } })?.data?.message ||
+      "Failed to load executive analytics"
+    : dashRes && !dashRes.success
+    ? dashRes.message || "Failed to load executive analytics"
+    : null;
 
   const activeDealership = dealerships.find((d) => d._id === filters.dealershipId);
   const isConsolidated = !filters.dealershipId;

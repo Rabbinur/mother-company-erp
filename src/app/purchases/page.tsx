@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import {
   Truck,
   Plus,
@@ -13,6 +13,13 @@ import {
   PackageCheck,
 } from "lucide-react";
 import { formatCurrency, formatShortDate, formatDate } from "@/lib/utils";
+import {
+  useGetPurchasesQuery,
+  useCreatePurchaseMutation,
+  useReceivePurchaseMutation,
+  useGetVendorsQuery,
+} from "@/redux/services/procurementApi";
+import { useGetProductsQuery } from "@/redux/services/productApi";
 
 interface PurchaseItem {
   _id: string;
@@ -39,17 +46,7 @@ interface PurchaseItem {
 }
 
 export default function PurchasesPage() {
-  const [purchases, setPurchases] = useState<PurchaseItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [vendors, setVendors] = useState<Array<{ _id: string; companyName: string }>>([]);
-  const [products, setProducts] = useState<
-    Array<{
-      _id: string;
-      name: string;
-      variants: Array<{ _id: string; variantName: string; sku: string; purchasePrice?: number }>;
-    }>
-  >([]);
 
   // Create Modal
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -64,55 +61,43 @@ export default function PurchasesPage() {
       unitCost: number;
     }>
   >([]);
-  const [saving, setSaving] = useState(false);
   const [createError, setCreateError] = useState("");
 
   // Receive Modal
   const [showReceiveModal, setShowReceiveModal] = useState(false);
   const [activePurchase, setActivePurchase] = useState<PurchaseItem | null>(null);
   const [receiveInputs, setReceiveInputs] = useState<Record<string, number>>({});
-  const [receiving, setReceiving] = useState(false);
   const [receiveError, setReceiveError] = useState("");
 
-  useEffect(() => {
-    fetchPurchases();
-    fetchVendors();
-    fetchProducts();
-  }, [search]);
+  const { data: pRes, isLoading, isFetching, refetch: fetchPurchases } = useGetPurchasesQuery({
+    search: search || undefined,
+  });
+  const { data: vRes } = useGetVendorsQuery();
+  const { data: prodRes } = useGetProductsQuery();
 
-  const fetchPurchases = async () => {
-    try {
-      setLoading(true);
-      const params = search ? `?search=${encodeURIComponent(search)}` : "";
-      const res = await fetch(`/api/v1/purchases${params}`);
-      const json = await res.json();
-      if (json.success) setPurchases(json.data || []);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [createPurchase, { isLoading: saving }] = useCreatePurchaseMutation();
+  const [receivePurchase, { isLoading: receiving }] = useReceivePurchaseMutation();
 
-  const fetchVendors = async () => {
-    try {
-      const res = await fetch("/api/v1/vendors");
-      const json = await res.json();
-      if (json.success) setVendors(json.data || []);
-    } catch {
-      // ignore
-    }
-  };
-
-  const fetchProducts = async () => {
-    try {
-      const res = await fetch("/api/v1/products");
-      const json = await res.json();
-      if (json.success) setProducts(json.data || []);
-    } catch {
-      // ignore
-    }
-  };
+  const purchases = useMemo(
+    () => (pRes?.success && Array.isArray(pRes.data) ? (pRes.data as PurchaseItem[]) : []),
+    [pRes]
+  );
+  const vendors = useMemo(
+    () => (vRes?.success && Array.isArray(vRes.data) ? (vRes.data as Array<{ _id: string; companyName: string }>) : []),
+    [vRes]
+  );
+  const products = useMemo(
+    () =>
+      prodRes?.success && Array.isArray(prodRes.data)
+        ? (prodRes.data as Array<{
+            _id: string;
+            name: string;
+            variants: Array<{ _id: string; variantName: string; sku: string; purchasePrice?: number }>;
+          }>)
+        : [],
+    [prodRes]
+  );
+  const loading = isLoading || isFetching;
 
   const handleAddItemToOrder = () => {
     if (products.length === 0) return;
@@ -137,21 +122,15 @@ export default function PurchasesPage() {
       setCreateError("Select a vendor and add at least one line item");
       return;
     }
-    setSaving(true);
     setCreateError("");
 
     try {
-      const res = await fetch("/api/v1/purchases", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          vendorId: selectedVendorId,
-          items: orderItems,
-        }),
-      });
+      const json = await createPurchase({
+        vendorId: selectedVendorId,
+        items: orderItems,
+      }).unwrap();
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      if (!json.success) {
         throw new Error(json.message || "Failed to create purchase order");
       }
 
@@ -160,9 +139,10 @@ export default function PurchasesPage() {
       setSelectedVendorId("");
       fetchPurchases();
     } catch (err: unknown) {
-      setCreateError(err instanceof Error ? err.message : "Error creating purchase");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error creating purchase");
+      setCreateError(msg);
     }
   };
 
@@ -179,7 +159,6 @@ export default function PurchasesPage() {
   const handleReceiveGoods = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activePurchase) return;
-    setReceiving(true);
     setReceiveError("");
 
     try {
@@ -188,14 +167,12 @@ export default function PurchasesPage() {
         quantityReceived: Number(qty) || 0,
       }));
 
-      const res = await fetch(`/api/v1/purchases/${activePurchase._id}/receive`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ receivedItems }),
-      });
+      const json = await receivePurchase({
+        id: activePurchase._id,
+        receivedItems,
+      }).unwrap();
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      if (!json.success) {
         throw new Error(json.message || "Failed to receive goods");
       }
 
@@ -203,9 +180,10 @@ export default function PurchasesPage() {
       setActivePurchase(null);
       fetchPurchases();
     } catch (err: unknown) {
-      setReceiveError(err instanceof Error ? err.message : "Failed to receive stock");
-    } finally {
-      setReceiving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Failed to receive stock");
+      setReceiveError(msg);
     }
   };
 

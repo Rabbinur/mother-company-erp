@@ -16,6 +16,7 @@ import {
   Pagination,
 } from "@/components/shared";
 import { useDataQuery } from "@/hooks/useDataQuery";
+import { useCreateCustomerMutation } from "@/redux/services/customerApi";
 
 interface CustomerItem {
   _id: string;
@@ -67,7 +68,7 @@ export default function CustomersPage() {
     customerType: "retailer",
     creditLimit: "50000",
   });
-  const [saving, setSaving] = useState(false);
+  const [createCustomer, { isLoading: saving }] = useCreateCustomerMutation();
   const [formError, setFormError] = useState("");
 
   // Reusable Query Hook (Single Responsibility for data state)
@@ -103,21 +104,15 @@ export default function CustomersPage() {
 
   const handleCreateCustomer = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setFormError("");
 
     try {
-      const res = await fetch("/api/v1/customers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-          creditLimit: parseFloat(formData.creditLimit) || 0,
-        }),
-      });
+      const json = await createCustomer({
+        ...formData,
+        creditLimit: parseFloat(formData.creditLimit) || 0,
+      }).unwrap();
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      if (!json.success) {
         throw new Error(json.message || "Failed to create retailer");
       }
 
@@ -132,9 +127,10 @@ export default function CustomersPage() {
       });
       await refetch();
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : "Error creating customer");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error creating customer");
+      setFormError(msg);
     }
   };
 

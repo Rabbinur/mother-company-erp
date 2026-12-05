@@ -1,34 +1,21 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { ProcurementHeader } from "@/components/procurement/ProcurementHeader";
 import { SupplierListTable, SupplierRow } from "@/components/procurement/SupplierListTable";
 import { SupplierModal } from "@/components/procurement/SupplierModal";
+import { useGetSuppliersQuery } from "@/redux/services/procurementApi";
 
 export default function SuppliersPage() {
-  const [suppliers, setSuppliers] = useState<SupplierRow[]>([]);
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedSupplier, setSelectedSupplier] = useState<SupplierRow | null>(null);
 
-  const fetchSuppliers = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/v1/procurement/suppliers");
-      if (res.ok) {
-        const json = await res.json();
-        setSuppliers(json.data?.suppliers || json.data || []);
-      }
-    } catch (err) {
-      console.error("Failed to load suppliers:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchSuppliers();
-  }, []);
+  const { data: res, isLoading, isFetching, refetch: fetchSuppliers } = useGetSuppliersQuery();
+  const suppliers = useMemo(() => {
+    const raw = res?.data as { suppliers?: SupplierRow[] } | SupplierRow[] | undefined;
+    return Array.isArray(raw) ? raw : raw?.suppliers || [];
+  }, [res]);
+  const loading = isLoading || isFetching;
 
   const handleEdit = (supplier: SupplierRow) => {
     setSelectedSupplier(supplier);

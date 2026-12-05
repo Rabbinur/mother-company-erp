@@ -1,48 +1,36 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, FileText, CheckCircle2, ShieldCheck, Box, XCircle, AlertCircle, ShoppingCart } from "lucide-react";
+import {
+  useGetSalesOrderByIdQuery,
+  useConfirmSalesOrderMutation,
+  useCancelSalesOrderMutation,
+} from "@/redux/services/orderApi";
 
 export default function SalesOrderDetailPage() {
   const params = useParams();
   const router = useRouter();
   const id = params?.id as string;
 
-  const [order, setOrder] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data: res, isLoading: loading, error: qError, refetch: fetchOrderDetail } = useGetSalesOrderByIdQuery(id, {
+    skip: !id,
+  });
+  const [confirmSalesOrder] = useConfirmSalesOrderMutation();
+  const [cancelSalesOrder] = useCancelSalesOrderMutation();
 
-  const fetchOrderDetail = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/v1/sales/orders/${id}`);
-      if (!res.ok) throw new Error("Failed to fetch order details");
-      const json = await res.json();
-      setOrder(json.data);
-    } catch (err: any) {
-      setError(err.message || "Failed to load order");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (id) fetchOrderDetail();
-  }, [id]);
+  const order = res?.success ? (res.data as any) : null;
+  const error = qError ? (qError as { data?: { message?: string } })?.data?.message || "Failed to fetch order details" : null;
 
   const handleConfirm = async () => {
     if (!confirm("Confirm this sales order and atomically reserve stock?")) return;
     try {
-      const res = await fetch(`/api/v1/sales/orders/${id}/confirm`, { method: "POST" });
-      if (res.ok) fetchOrderDetail();
-      else {
-        const j = await res.json();
-        alert(j.error || "Failed to confirm order");
-      }
-    } catch (err) {
-      console.error(err);
+      await confirmSalesOrder(id).unwrap();
+      void fetchOrderDetail();
+    } catch (err: any) {
+      alert(err?.data?.error || err?.data?.message || "Failed to confirm order");
     }
   };
 
@@ -50,18 +38,10 @@ export default function SalesOrderDetailPage() {
     const reason = prompt("Enter cancellation reason:");
     if (!reason) return;
     try {
-      const res = await fetch(`/api/v1/sales/orders/${id}/cancel`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason }),
-      });
-      if (res.ok) fetchOrderDetail();
-      else {
-        const j = await res.json();
-        alert(j.error || "Failed to cancel order");
-      }
-    } catch (err) {
-      console.error(err);
+      await cancelSalesOrder({ id, reason }).unwrap();
+      void fetchOrderDetail();
+    } catch (err: any) {
+      alert(err?.data?.error || err?.data?.message || "Failed to cancel order");
     }
   };
 

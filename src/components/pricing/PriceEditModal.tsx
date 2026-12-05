@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Modal, FormField, Input } from "@/components/shared";
 import { FlattenedPricingItem } from "./PricingTable";
+import { useUpdatePricingMutation } from "@/redux/services/productApi";
 
 interface PriceEditModalProps {
   item: FlattenedPricingItem | null;
@@ -17,41 +18,36 @@ export function PriceEditModal({ item, onClose, onSuccess }: PriceEditModalProps
   const [customerPrice, setCustomerPrice] = useState(String(item?.customerPrice || "0"));
   const [retailPrice, setRetailPrice] = useState(String(item?.retailPrice || "0"));
   const [reason, setReason] = useState("");
-  const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  const [updatePricing, { isLoading: saving }] = useUpdatePricingMutation();
 
   if (!item) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setFormError("");
 
     try {
-      const res = await fetch("/api/v1/pricing", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          productId: item.productId,
-          variantId: item.variantId,
-          newPurchasePrice: parseFloat(purchasePrice) || 0,
-          newCustomerPrice: parseFloat(customerPrice) || 0,
-          newRetailPrice: parseFloat(retailPrice) || 0,
-          reason: reason || "Catalog price adjustment",
-        }),
-      });
+      const json = await updatePricing({
+        productId: item.productId,
+        variantId: item.variantId,
+        newPurchasePrice: parseFloat(purchasePrice) || 0,
+        newCustomerPrice: parseFloat(customerPrice) || 0,
+        newRetailPrice: parseFloat(retailPrice) || 0,
+        reason: reason || "Catalog price adjustment",
+      }).unwrap();
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      if (!json.success) {
         throw new Error(json.message || "Failed to update price");
       }
 
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      setFormError(err instanceof Error ? err.message : "Error updating price");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error updating price");
+      setFormError(msg);
     }
   };
 

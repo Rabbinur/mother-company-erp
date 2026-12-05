@@ -1,44 +1,40 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { ArrowLeft, RefreshCw, CheckCircle2, AlertTriangle, DollarSign, Package } from "lucide-react";
+import {
+  useGetDeliveryMenQuery,
+  useGetDeliveryReconciliationQuery,
+} from "@/redux/services/operationsApi";
 
 export default function DailyStockReconciliationPage() {
-  const [deliverymen, setDeliverymen] = useState<any[]>([]);
   const [selectedDriver, setSelectedDriver] = useState("");
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().slice(0, 10));
-  const [sheet, setSheet] = useState<any | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+
+  const { data: driversRes } = useGetDeliveryMenQuery();
+  const deliverymen = useMemo(
+    () => (driversRes?.success && Array.isArray(driversRes.data) ? (driversRes.data as any[]) : []),
+    [driversRes]
+  );
 
   useEffect(() => {
-    fetch("/api/v1/delivery/deliverymen")
-      .then((r) => r.json())
-      .then((data) => {
-        if (data?.data) {
-          setDeliverymen(data.data);
-          if (data.data.length > 0) setSelectedDriver(data.data[0]._id);
-        }
-      });
-  }, []);
-
-  const fetchSheet = async () => {
-    if (!selectedDriver) return;
-    setIsLoading(true);
-    try {
-      const res = await fetch(
-        `/api/v1/delivery/reconciliation?deliverymanId=${selectedDriver}&date=${selectedDate}`
-      );
-      const data = await res.json();
-      if (data?.data) setSheet(data.data);
-    } finally {
-      setIsLoading(false);
+    if (deliverymen.length > 0 && !selectedDriver) {
+      setSelectedDriver(deliverymen[0]._id);
     }
-  };
+  }, [deliverymen, selectedDriver]);
 
-  useEffect(() => {
-    if (selectedDriver) fetchSheet();
-  }, [selectedDriver, selectedDate]);
+  const {
+    data: sheetRes,
+    isLoading: qLoading,
+    isFetching,
+    refetch: fetchSheet,
+  } = useGetDeliveryReconciliationQuery(
+    { deliverymanId: selectedDriver, date: selectedDate },
+    { skip: !selectedDriver }
+  );
+  const sheet = sheetRes?.success ? (sheetRes.data as any) : null;
+  const isLoading = qLoading || isFetching;
 
   return (
     <div className="container mx-auto px-4 py-6 max-w-5xl space-y-6">

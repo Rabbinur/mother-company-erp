@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   MessageSquare,
   Phone,
@@ -16,6 +16,11 @@ import {
   RefreshCw,
 } from "lucide-react";
 import type { IIntegrationProviderSummary } from "@/services/integrations/types";
+import {
+  useGetIntegrationsStatusQuery,
+  useUpdateIntegrationsStatusMutation,
+  useTestIntegrationDispatchMutation,
+} from "@/redux/services/operationsApi";
 
 const PROVIDER_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   sms: MessageSquare,
@@ -26,34 +31,18 @@ const PROVIDER_ICONS: Record<string, React.ComponentType<{ className?: string }>
 };
 
 export function IntegrationsManager() {
-  const [providers, setProviders] = useState<IIntegrationProviderSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [canManage, setCanManage] = useState(false);
   const [toggling, setToggling] = useState<string | null>(null);
   const [testModalProvider, setTestModalProvider] = useState<string | null>(null);
   const [testPhone, setTestPhone] = useState("");
-  const [testSending, setTestSending] = useState(false);
   const [testFeedback, setTestFeedback] = useState<string | null>(null);
 
-  const fetchProviders = async () => {
-    try {
-      setLoading(true);
-      const res = await fetch("/api/v1/integrations/status");
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setProviders(data.data.providers || []);
-        setCanManage(Boolean(data.data.canManage));
-      }
-    } catch {
-      // safe fallback
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: statusRes, isLoading: loading, refetch: fetchProviders } = useGetIntegrationsStatusQuery();
+  const [updateStatus] = useUpdateIntegrationsStatusMutation();
+  const [sendTestDispatch, { isLoading: testSending }] = useTestIntegrationDispatchMutation();
 
-  useEffect(() => {
-    fetchProviders();
-  }, []);
+  const statusData = statusRes?.success ? (statusRes.data as { providers?: IIntegrationProviderSummary[]; canManage?: boolean }) : undefined;
+  const providers = statusData?.providers || [];
+  const canManage = Boolean(statusData?.canManage);
 
   const handleToggle = async (provider: IIntegrationProviderSummary) => {
     if (!canManage) return;
@@ -66,17 +55,10 @@ export function IntegrationsManager() {
 
     try {
       setToggling(provider.type);
-      const res = await fetch("/api/v1/integrations/status", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          providerType: provider.type,
-          enabled: nextState,
-        }),
-      });
-      if (res.ok) {
-        await fetchProviders();
-      }
+      await updateStatus({
+        providerType: provider.type,
+        enabled: nextState,
+      }).unwrap();
     } finally {
       setToggling(null);
     }
@@ -85,20 +67,14 @@ export function IntegrationsManager() {
   const handleSendTest = async () => {
     if (!testPhone || !testModalProvider) return;
     try {
-      setTestSending(true);
       setTestFeedback(null);
-      const res = await fetch("/api/v1/integrations/test-dispatch", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          channel: testModalProvider === "whatsapp" ? "whatsapp" : "sms",
-          recipientPhone: testPhone,
-          title: "ERP Live Integration Test",
-          message: "External integration channel test verified successfully.",
-        }),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const data = await sendTestDispatch({
+        channel: testModalProvider === "whatsapp" ? "whatsapp" : "sms",
+        recipientPhone: testPhone,
+        title: "ERP Live Integration Test",
+        message: "External integration channel test verified successfully.",
+      }).unwrap();
+      if (data.success) {
         setTestFeedback("Test dispatch sent successfully!");
         setTimeout(() => {
           setTestModalProvider(null);
@@ -107,10 +83,9 @@ export function IntegrationsManager() {
       } else {
         setTestFeedback(`Test failed: ${data.message || "Unknown error"}`);
       }
-    } catch {
-      setTestFeedback("Network error sending test dispatch");
-    } finally {
-      setTestSending(false);
+    } catch (err: unknown) {
+      const msg = (err as { data?: { message?: string } })?.data?.message || "Network error sending test dispatch";
+      setTestFeedback(`Test failed: ${msg}`);
     }
   };
 

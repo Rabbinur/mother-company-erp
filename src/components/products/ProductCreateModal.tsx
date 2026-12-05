@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { X, Tag } from "lucide-react";
+import { useCreateProductMutation } from "@/redux/services/productApi";
 
 interface CategoryOption {
   _id: string;
@@ -28,33 +29,27 @@ export function ProductCreateModal({
   const [purchasePrice, setPurchasePrice] = useState("");
   const [customerPrice, setCustomerPrice] = useState("");
   const [retailPrice, setRetailPrice] = useState("");
-  const [saving, setSaving] = useState(false);
   const [modalError, setModalError] = useState("");
+  const [createProduct, { isLoading: saving }] = useCreateProductMutation();
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setModalError("");
 
     try {
-      const res = await fetch("/api/v1/products", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          sku,
-          categoryId,
-          unit,
-          purchasePrice: parseFloat(purchasePrice) || 0,
-          customerPrice: parseFloat(customerPrice) || 0,
-          retailPrice: parseFloat(retailPrice) || 0,
-        }),
-      });
+      const json = await createProduct({
+        name,
+        sku,
+        categoryId,
+        unit,
+        purchasePrice: parseFloat(purchasePrice) || 0,
+        customerPrice: parseFloat(customerPrice) || 0,
+        retailPrice: parseFloat(retailPrice) || 0,
+      }).unwrap();
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      if (!json.success) {
         throw new Error(json.message || "Failed to create product");
       }
 
@@ -66,9 +61,10 @@ export function ProductCreateModal({
       onCreated();
       onClose();
     } catch (err: unknown) {
-      setModalError(err instanceof Error ? err.message : "Error saving product");
-    } finally {
-      setSaving(false);
+      const msg =
+        (err as { data?: { message?: string } })?.data?.message ||
+        (err instanceof Error ? err.message : "Error saving product");
+      setModalError(msg);
     }
   };
 

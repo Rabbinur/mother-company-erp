@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Save, Loader2 } from "lucide-react";
+import { useCreateGrnMutation } from "@/redux/services/inventoryApi";
 
 interface Option {
   _id: string;
@@ -27,7 +28,7 @@ export function GrnManualEntryForm({
   currentBusinessId,
 }: GrnManualEntryFormProps) {
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
+  const [createGrn, { isLoading: loading }] = useCreateGrnMutation();
   const [error, setError] = useState<string | null>(null);
 
   const [supplierId, setSupplierId] = useState(suppliers[0]?._id || "");
@@ -46,36 +47,25 @@ export function GrnManualEntryForm({
       return;
     }
 
-    setLoading(true);
     setError(null);
 
     try {
-      const res = await fetch("/api/v1/grn", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          businessId: currentBusinessId,
-          dealershipId: currentDealershipId,
-          supplierId,
-          warehouseId,
-          principalCompanyId: principalCompanyId || undefined,
-          challanNumber: challanNumber.trim(),
-          challanDate,
-          invoiceNumber: invoiceNumber.trim() || undefined,
-          invoiceDate: invoiceDate || undefined,
-          notes: notes.trim() || undefined,
-        }),
-      });
+      const data = await createGrn({
+        businessId: currentBusinessId,
+        dealershipId: currentDealershipId,
+        supplierId,
+        warehouseId,
+        principalCompanyId: principalCompanyId || undefined,
+        challanNumber: challanNumber.trim(),
+        challanDate,
+        invoiceNumber: invoiceNumber.trim() || undefined,
+        invoiceDate: invoiceDate || undefined,
+        notes: notes.trim() || undefined,
+      }).unwrap();
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to create GRN");
-      }
-
-      router.push(`/inventory/grn/${data.data._id}`);
+      router.push(`/inventory/grn/${(data.data as any)._id}`);
     } catch (err: any) {
-      setError(err.message || "Error creating GRN");
-      setLoading(false);
+      setError(err?.data?.error || err?.message || "Failed to create GRN");
     }
   };
 

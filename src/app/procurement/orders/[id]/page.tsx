@@ -1,42 +1,34 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, FileText, CheckCircle2, Clock, XCircle, ShieldAlert, Truck, Plus } from "lucide-react";
+import {
+  useGetPurchaseOrderByIdQuery,
+  useSubmitPurchaseOrderMutation,
+  useCancelPurchaseOrderMutation,
+} from "@/redux/services/procurementApi";
 
 export default function PurchaseOrderDetailPage() {
   const params = useParams();
   const router = useRouter();
   const id = params?.id as string;
 
-  const [order, setOrder] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data: res, isLoading: loading, error: qError, refetch: fetchOrderDetail } = useGetPurchaseOrderByIdQuery(id, {
+    skip: !id,
+  });
+  const [submitPo] = useSubmitPurchaseOrderMutation();
+  const [cancelPo] = useCancelPurchaseOrderMutation();
 
-  const fetchOrderDetail = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`/api/v1/procurement/orders/${id}`);
-      if (!res.ok) throw new Error("Failed to fetch order details");
-      const json = await res.json();
-      setOrder(json.data);
-    } catch (err: any) {
-      setError(err.message || "Failed to load order");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (id) fetchOrderDetail();
-  }, [id]);
+  const order = res?.success ? (res.data as any) : null;
+  const error = qError ? (qError as { data?: { message?: string } })?.data?.message || "Failed to fetch order details" : null;
 
   const handleSubmit = async () => {
     if (!confirm("Submit this purchase order?")) return;
     try {
-      const res = await fetch(`/api/v1/procurement/orders/${id}/submit`, { method: "POST" });
-      if (res.ok) fetchOrderDetail();
+      await submitPo(id).unwrap();
+      void fetchOrderDetail();
     } catch (err) {
       console.error(err);
     }
@@ -46,12 +38,8 @@ export default function PurchaseOrderDetailPage() {
     const reason = prompt("Enter cancellation reason:");
     if (!reason) return;
     try {
-      const res = await fetch(`/api/v1/procurement/orders/${id}/cancel`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason }),
-      });
-      if (res.ok) fetchOrderDetail();
+      await cancelPo({ id, reason }).unwrap();
+      void fetchOrderDetail();
     } catch (err) {
       console.error(err);
     }
