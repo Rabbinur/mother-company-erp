@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   try {
     await connectDB();
     const body = await req.json();
-    const { customerId, externalOrderId, idempotencyKey, items, notes } = body;
+    const { customerId, dealershipId, externalOrderId, idempotencyKey, items, notes } = body;
 
     if (!customerId || !externalOrderId || !idempotencyKey || !items || items.length === 0) {
       return errorResponse(
@@ -28,6 +28,7 @@ export async function POST(req: NextRequest) {
 
     const result = await FieldSalesService.reserveOrder({
       customerId,
+      dealershipId,
       externalOrderId,
       idempotencyKey,
       items,

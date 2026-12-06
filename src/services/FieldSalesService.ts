@@ -6,6 +6,7 @@ import { Warehouse } from "@/models/Warehouse";
 import { Order, type IOrder } from "@/models/Order";
 import { Customer } from "@/models/Customer";
 import { CustomerDealershipAccount } from "@/models/CustomerDealershipAccount";
+import { DealershipProduct } from "@/models/DealershipProduct";
 import { OrderService } from "./OrderService";
 
 export interface FieldSalesProductItem {
@@ -34,6 +35,7 @@ export class FieldSalesService {
     category?: string;
     search?: string;
     sku?: string;
+    dealershipId?: string;
   }): Promise<FieldSalesProductItem[]> {
     // Find Central Warehouse
     let centralWarehouse = await Warehouse.findOne({ isCentral: true });
@@ -46,6 +48,16 @@ export class FieldSalesService {
     const variantFilter: Record<string, unknown> = { status: "active" };
     if (filters?.sku) {
       variantFilter.sku = filters.sku.trim();
+    }
+    if (filters?.dealershipId && mongoose.Types.ObjectId.isValid(filters.dealershipId)) {
+      const assignedIds = await DealershipProduct.distinct("productId", {
+        dealershipId: new mongoose.Types.ObjectId(filters.dealershipId),
+        isAvailable: true,
+        status: "active",
+      });
+      if (assignedIds.length > 0) {
+        variantFilter.productId = { $in: assignedIds };
+      }
     }
 
     const variants = await ProductVariant.find(variantFilter)
@@ -120,6 +132,7 @@ export class FieldSalesService {
    */
   static async reserveOrder(params: {
     customerId: string;
+    dealershipId?: string;
     externalOrderId: string;
     idempotencyKey: string;
     items: Array<{
@@ -194,9 +207,41 @@ export class FieldSalesService {
       }
     }
 
+    // Enforce dealership product ownership when dealershipId is specified and dealership has assigned products
+    if (params.dealershipId && mongoose.Types.ObjectId.isValid(params.dealershipId)) {
+      const dObjId = new mongoose.Types.ObjectId(params.dealershipId);
+      const assignedCount = await DealershipProduct.countDocuments({
+        dealershipId: dObjId,
+        isAvailable: true,
+        status: "active",
+      });
+      if (assignedCount > 0) {
+        const assignedSet = new Set(
+          (
+            await DealershipProduct.distinct("productId", {
+              dealershipId: dObjId,
+              isAvailable: true,
+              status: "active",
+            })
+          ).map(String)
+        );
+        for (const ri of resolvedItems) {
+          if (!assignedSet.has(String(ri.productId))) {
+            throw new Error(
+              `Cross-dealership product rejected: product '${ri.productId}' is not assigned to dealership '${params.dealershipId}'`
+            );
+          }
+        }
+      }
+    }
+
     // Reuse the exact same underlying OrderService & InventoryService!
     const order = await OrderService.createOrder({
+      businessId: (warehouse as unknown as { businessId?: mongoose.Types.ObjectId }).businessId,
       customerId: params.customerId,
+      ...(params.dealershipId && mongoose.Types.ObjectId.isValid(params.dealershipId)
+        ? { dealershipId: new mongoose.Types.ObjectId(params.dealershipId) }
+        : {}),
       warehouseId: warehouse._id as mongoose.Types.ObjectId,
       source: "field_sales",
       externalOrderId: params.externalOrderId,

@@ -62,19 +62,21 @@ export class PaymentService {
       }
     }
 
-    const customer = await Customer.findById(cId);
-    if (!customer) {
-      throw new Error("Customer not found");
-    }
-
-    const account = await Account.findById(aId);
-    if (!account) {
-      throw new Error("Payment receiving account not found");
-    }
-
     const amount = Number(input.amount);
     if (amount <= 0) {
       throw new Error("Payment amount must be greater than zero");
+    }
+
+    const [customer, account, arAccount] = await Promise.all([
+      Customer.findById(cId, { shopName: 1, currentReceivable: 1 }).lean(),
+      Account.findById(aId, { name: 1 }).lean(),
+      AccountingService.getAccountBySubType("accounts_receivable").catch(() => null),
+    ]);
+    if (!customer) {
+      throw new Error("Customer not found");
+    }
+    if (!account) {
+      throw new Error("Payment receiving account not found");
     }
 
     const paymentNumber = generateReferenceCode(
@@ -122,51 +124,71 @@ export class PaymentService {
           }
         }
       }
+    }
+
+    const updateOps: Promise<any>[] = [
+      Customer.updateOne({ _id: cId }, { $inc: { currentReceivable: -amount } }),
+    ];
+
+    if (input.allocations && input.allocations.length > 0) {
+      // already updated dealership balances inside allocations loop above
     } else if (input.dealershipId) {
-      // Unallocated payment directed to specific dealership
-      await CustomerDealershipAccount.findOneAndUpdate(
-        { customerId: cId, dealershipId: new mongoose.Types.ObjectId(String(input.dealershipId)), isDeleted: false },
-        { $inc: { currentBalance: -amount } }
+      updateOps.push(
+        CustomerDealershipAccount.findOneAndUpdate(
+          { customerId: cId, dealershipId: new mongoose.Types.ObjectId(String(input.dealershipId)), isDeleted: false },
+          { $inc: { currentBalance: -amount } }
+        )
       );
     }
 
-    // Update Customer Receivable
-    customer.currentReceivable =
-      Math.round((customer.currentReceivable - amount) * 100) / 100;
-    await customer.save();
-
-    // Double-Entry: Debit Cash/Bank/MFS, Credit Accounts Receivable
     let journalEntryId: mongoose.Types.ObjectId | undefined;
-    try {
-      const arAccount = await AccountingService.getAccountBySubType("accounts_receivable");
+    const postAccounting = async () => {
+      try {
+        const resolvedAr = arAccount || (await AccountingService.getAccountBySubType("accounts_receivable"));
+        const je = await AccountingService.postJournalEntry({
+          referenceType: "customer_payment",
+          referenceId: paymentNumber,
+          narration: `Payment received from customer ${customer.shopName} via ${input.paymentMethod}`,
+          lines: [
+            {
+              accountId: aId,
+              debit: amount,
+              credit: 0,
+              description: `Deposit to ${account.name}`,
+            },
+            {
+              accountId: resolvedAr._id as mongoose.Types.ObjectId,
+              debit: 0,
+              credit: amount,
+              description: `Receivable collected from ${customer.shopName}`,
+            },
+          ],
+          postedBy: actId,
+        });
+        journalEntryId = je._id as mongoose.Types.ObjectId;
+      } catch (accErr) {
+        console.error("[PaymentService.recordCustomerPayment] Accounting error:", accErr);
+      }
+    };
 
-      const je = await AccountingService.postJournalEntry({
-        referenceType: "customer_payment",
-        referenceId: paymentNumber,
-        narration: `Payment received from customer ${customer.shopName} via ${input.paymentMethod}`,
-        lines: [
-          {
-            accountId: aId,
-            debit: amount,
-            credit: 0,
-            description: `Deposit to ${account.name}`,
-          },
-          {
-            accountId: arAccount._id as mongoose.Types.ObjectId,
-            debit: 0,
-            credit: amount,
-            description: `Receivable collected from ${customer.shopName}`,
-          },
-        ],
-        postedBy: actId,
-      });
-      journalEntryId = je._id as mongoose.Types.ObjectId;
-    } catch (accErr) {
-      console.error("[PaymentService.recordCustomerPayment] Accounting error:", accErr);
+    await Promise.all([...updateOps, postAccounting()]);
+
+    let resolvedDealershipId = input.dealershipId
+      ? new mongoose.Types.ObjectId(String(input.dealershipId))
+      : undefined;
+    let resolvedBusinessId: mongoose.Types.ObjectId | undefined = (account as any).businessId;
+    if (!resolvedBusinessId && resolvedDealershipId) {
+      const cda = await CustomerDealershipAccount.findOne(
+        { customerId: cId, dealershipId: resolvedDealershipId, isDeleted: false },
+        { businessId: 1 }
+      ).lean();
+      if (cda?.businessId) resolvedBusinessId = cda.businessId as mongoose.Types.ObjectId;
     }
 
     const payment = await Payment.create({
       paymentNumber,
+      businessId: resolvedBusinessId,
+      dealershipId: resolvedDealershipId,
       paymentType: "customer_receipt",
       customerId: cId,
       accountId: aId,

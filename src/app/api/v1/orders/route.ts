@@ -27,11 +27,22 @@ export async function GET(req: NextRequest) {
   const status = searchParams.get("status") || "";
   const customerId = searchParams.get("customerId") || "";
   const source = searchParams.get("source") || "";
+  const requestedDealershipId = searchParams.get("dealershipId") || "";
   const search = searchParams.get("search") || "";
   const page = parseInt(searchParams.get("page") || "1", 10);
   const limit = parseInt(searchParams.get("limit") || "20", 10);
 
+  const isExecutive = ["super_admin", "owner", "admin", "business_owner", "mother_admin"].includes(
+    String(user.role || "").toLowerCase()
+  );
+
   const query: Record<string, unknown> = {};
+  if (user.businessId) query.businessId = user.businessId;
+  if (!isExecutive && user.dealershipId) {
+    query.dealershipId = user.dealershipId;
+  } else if (requestedDealershipId && requestedDealershipId !== "all") {
+    query.dealershipId = requestedDealershipId;
+  }
   if (status) query.orderStatus = status;
   if (customerId) query.customerId = customerId;
   if (source) query.source = source;

@@ -21,6 +21,7 @@ export async function GET(req: NextRequest) {
       category: sp.get("category") || undefined,
       search: sp.get("search") || undefined,
       sku: sp.get("sku") || undefined,
+      dealershipId: sp.get("dealershipId") || undefined,
     });
     return successResponse(catalog, "Field Sales catalog retrieved");
   } catch (err: unknown) {

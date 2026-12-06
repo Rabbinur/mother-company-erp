@@ -8,6 +8,8 @@ import { AuditService } from "./AuditService";
 import { generateReferenceCode } from "@/lib/utils";
 
 export interface CreateOrderInput {
+  businessId?: string | mongoose.Types.ObjectId;
+  dealershipId?: string | mongoose.Types.ObjectId;
   customerId: string | mongoose.Types.ObjectId;
   warehouseId: string | mongoose.Types.ObjectId;
   source?: "admin_dashboard" | "internal_staff" | "field_sales" | "api";
@@ -121,10 +123,18 @@ export class OrderService {
     let reservationId: mongoose.Types.ObjectId | undefined;
     let initialStatus: "draft" | "confirmed" = "draft";
 
+    const resolvedBusinessId = input.businessId
+      ? new mongoose.Types.ObjectId(String(input.businessId))
+      : (customer as unknown as { businessId?: mongoose.Types.ObjectId }).businessId;
+    const resolvedDealershipId = input.dealershipId
+      ? new mongoose.Types.ObjectId(String(input.dealershipId))
+      : undefined;
+
     // If autoConfirmAndReserve is true (common in Field Sales API and Quick Confirm)
     if (input.autoConfirmAndReserve) {
       const reservation = await InventoryService.reserveStock({
-        businessId: (customer as unknown as { businessId?: mongoose.Types.ObjectId }).businessId,
+        businessId: resolvedBusinessId,
+        dealershipId: resolvedDealershipId,
         warehouseId: wId,
         items: stockItemsToCheck,
         source: input.source || "admin_dashboard",
@@ -138,6 +148,8 @@ export class OrderService {
     }
 
     const order = await Order.create({
+      ...(resolvedBusinessId ? { businessId: resolvedBusinessId } : {}),
+      ...(resolvedDealershipId ? { dealershipId: resolvedDealershipId } : {}),
       orderNumber,
       externalOrderId: input.externalOrderId,
       idempotencyKey: input.idempotencyKey,
