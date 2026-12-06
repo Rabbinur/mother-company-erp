@@ -22,10 +22,21 @@ export async function GET(req: NextRequest) {
   await connectDB();
   const searchParams = req.nextUrl.searchParams;
   const customerId = searchParams.get("customerId");
+  const requestedDealershipId = searchParams.get("dealershipId");
   const page = parseInt(searchParams.get("page") || "1", 10);
   const limit = parseInt(searchParams.get("limit") || "20", 10);
 
+  const isExecutive = ["super_admin", "owner", "admin", "business_owner", "mother_admin"].includes(
+    String(user.role || "").toLowerCase()
+  );
+
   const query: Record<string, unknown> = { paymentType: "customer_receipt" };
+  if (user.businessId) query.businessId = user.businessId;
+  if (!isExecutive && user.dealershipId) {
+    query.dealershipId = user.dealershipId;
+  } else if (requestedDealershipId && requestedDealershipId !== "all") {
+    query.dealershipId = requestedDealershipId;
+  }
   if (customerId) query.customerId = customerId;
 
   const skip = (page - 1) * limit;

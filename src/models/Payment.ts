@@ -9,6 +9,8 @@ export interface IPaymentAllocation {
 
 export interface IPayment extends Document {
   paymentNumber: string;
+  businessId?: mongoose.Types.ObjectId;
+  dealershipId?: mongoose.Types.ObjectId;
   paymentType: "customer_receipt" | "vendor_payment";
   customerId?: mongoose.Types.ObjectId;
   vendorId?: mongoose.Types.ObjectId;
@@ -52,6 +54,16 @@ const PaymentSchema = new Schema<IPayment>(
       unique: true,
       uppercase: true,
       trim: true,
+      index: true,
+    },
+    businessId: {
+      type: Schema.Types.ObjectId,
+      ref: "Business",
+      index: true,
+    },
+    dealershipId: {
+      type: Schema.Types.ObjectId,
+      ref: "Dealership",
       index: true,
     },
     paymentType: {
@@ -109,6 +121,7 @@ const PaymentSchema = new Schema<IPayment>(
 );
 
 PaymentSchema.index({ customerId: 1, date: -1 });
+PaymentSchema.index({ dealershipId: 1, customerId: 1, date: -1 });
 
 export const Payment: Model<IPayment> =
   mongoose.models.Payment || mongoose.model<IPayment>("Payment", PaymentSchema);
