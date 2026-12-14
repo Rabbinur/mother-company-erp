@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { useRouter, usePathname } from "next/navigation";
@@ -13,6 +13,7 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isAuthPage = pathname === "/login" || pathname === "/setup";
 
   const { data: meData, isLoading, isError } = useGetMeQuery(undefined, {
@@ -49,11 +50,19 @@ export function AppShell({ children }: AppShellProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc]">
-      <Sidebar userRole={user?.role} />
-      <div className="pl-64 flex flex-col min-h-screen">
-        <Header userName={user?.name} userRole={user?.role} />
-        <main className="flex-1 p-8">{children}</main>
+    <div className="min-h-screen bg-[#f8fafc] overflow-x-hidden">
+      <Sidebar
+        userRole={user?.role}
+        isOpen={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+      />
+      <div className="md:pl-64 flex flex-col min-h-screen min-w-0">
+        <Header
+          userName={user?.name}
+          userRole={user?.role}
+          onMenuClick={() => setMobileMenuOpen(true)}
+        />
+        <main className="flex-1 p-4 md:p-8 min-w-0">{children}</main>
       </div>
     </div>
   );

@@ -329,8 +329,10 @@ export class SalesAnalyticsAggregator {
         grossProfit: Math.max(0, subtractMoney(p.revenue, p.cost)),
       }));
 
-    // Lookup ONLY top 10 customers
-    const topCustIds = (facet.topCustomers || []).map((c: any) => c._id).filter(Boolean);
+    // Lookup ONLY top 10 customers with valid ObjectIds
+    const topCustIds = (facet.topCustomers || [])
+      .map((c: any) => (c?._id === null || c?._id === undefined ? "" : String(c._id).trim()))
+      .filter((id: string) => mongoose.Types.ObjectId.isValid(id));
     const dbCusts = topCustIds.length
       ? await Customer.find({ _id: { $in: topCustIds } }, { name: 1, shopName: 1, phone: 1 }).lean()
       : [];

@@ -1,0 +1,17 @@
+CheckID,Category,CheckName,Status,Method,ExitCodeOrHttp,Evidence
+H-01,Build & Types,npx tsc --noEmit,PASS,Executed,0,Zero TypeScript errors across Mother ERP
+H-02,Automated Tests,npm test (19 test files / 63 suites),PASS,Executed,0,272/272 tests passed; 0 failed; 0 skipped
+H-03,Production Build,npm run build,PASS,Executed,0,87/87 static pages built including approve-variance route
+A-01,COGS & CostPrice,Remove unitPrice * 0.7 fallback,PASS,Inspected & Executed,0,Zero 0.7 COGS fallbacks in src/; unit & staging tests pass
+A-02,COGS & CostPrice,Missing costPrice blocks COGS posting,PASS,Executed,400,DispatchService.recordDeliveries rejects missing costPrice (unit + staging)
+A-03,COGS & CostPrice,Historical order costPrice immutable after product edit,PASS,Executed,200,Product 120->180; partial delivery (3 units) posted COGS 360 (3x120)
+B-01,Inventory Ledger,Global negative InventoryBalance check,PASS,Executed (Read-Only DB),0,0 negative balances across mother-company-delar-staging
+B-02,Inventory Ledger,AUD-1797267937200 movement reconciliation,PASS,Executed (Read-Only DB),0,OnHand 17 Reserved 7 Available 10 InTransit 5 (0 variance)
+C-01,Accounting,Global JournalEntry balance check,PASS,Executed (Read-Only DB),0,206/206 journals balanced (0 unbalanced)
+D-01,Security & RBAC,Stale JWT / suspended membership blocked,PASS,Executed (Prior Staging Run),403,Suspended DealershipMembership returned 403 on dispatches & reconciliation
+D-02,Security & RBAC,Driver cross-reconciliation blocked,PASS,Executed (Prior Staging Run),403,Driver querying another driver reconciliation returned 403
+E-01,Variance Approval,Non-zero variance defaults to pending_approval,PASS,Executed (Unit + Staging),200,varianceApprovalStatus=pending_approval without approveVariance flag
+E-02,Variance Approval,Driver self-approval blocked,PASS,Executed (Unit + Staging),403,Driver calling approve-variance returned 403
+E-03,Variance Approval,Approved variance immutable against overwrite,PASS,Executed (Unit + Staging),400,Second approve-variance attempt returned 400
+F-01,FSMS Integration,OrderService customerPriceSnapshot dealership override,MINOR_ISSUE,Inspected,N/A,Uses variant.customerPrice instead of priceInfo.customerPrice
+G-01,Mobile UX,Responsive table & 44px touch targets + GPS/photo/sig,MINOR_ISSUE,Inspected,N/A,Horizontal scroll table & <44px buttons; GPS/photo/signature not yet built

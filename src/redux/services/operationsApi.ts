@@ -51,7 +51,7 @@ export const operationsApi = baseApi.injectEndpoints({
     }),
     dispatchAction: builder.mutation<
       ApiEnvelope<unknown>,
-      { id: string; action: "load" | "start" | "cancel" | "deliveries" | "returns" | "close"; body?: Record<string, unknown> }
+      { id: string; action: "load" | "start" | "cancel" | "deliveries" | "returns" | "close" | "approve-variance"; body?: Record<string, unknown> }
     >({
       query: ({ id, action, body }) => ({
         url: `/delivery/dispatches/${id}/${action}`,

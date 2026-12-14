@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Bell, User, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Bell, User, CheckCircle2, AlertTriangle, Menu } from "lucide-react";
 import { formatShortDate } from "@/lib/utils";
 import {
   useGetNotificationsQuery,
@@ -11,6 +11,7 @@ import {
 interface HeaderProps {
   userName?: string;
   userRole?: string;
+  onMenuClick?: () => void;
 }
 
 interface NotificationItem {
@@ -22,7 +23,7 @@ interface NotificationItem {
   createdAt: string;
 }
 
-export function Header({ userName = "Administrator", userRole = "super_admin" }: HeaderProps) {
+export function Header({ userName = "Administrator", userRole = "super_admin", onMenuClick }: HeaderProps) {
   const [showNotifications, setShowNotifications] = useState(false);
   const { data: notifRes } = useGetNotificationsQuery();
   const [markRead] = useMarkNotificationsReadMutation();
@@ -41,10 +42,20 @@ export function Header({ userName = "Administrator", userRole = "super_admin" }:
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 w-full items-center justify-between border-b border-border bg-white/95 px-8 backdrop-blur shadow-xs">
+    <header className="sticky top-0 z-20 flex h-16 w-full items-center justify-between border-b border-border bg-white/95 px-4 md:px-8 backdrop-blur shadow-xs">
       {/* Title & Warehouse indicator */}
-      <div className="flex items-center gap-4">
-        <h1 className="text-base font-semibold text-slate-800 tracking-tight">
+      <div className="flex items-center gap-3 md:gap-4 min-w-0">
+        {onMenuClick && (
+          <button
+            type="button"
+            onClick={onMenuClick}
+            className="md:hidden p-2 -ml-2 rounded-md text-slate-600 hover:bg-slate-100"
+            aria-label="Open navigation menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+        )}
+        <h1 className="text-sm md:text-base font-semibold text-slate-800 tracking-tight truncate">
           Mother Company ERP System
         </h1>
         <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200">

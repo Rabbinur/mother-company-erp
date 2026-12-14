@@ -1,0 +1,188 @@
+{
+  "securityAndEdgeTests": {
+    "duplicateOrderDispatchStatus": 400,
+    "driverRecloseStatus": 200,
+    "crossDlrListStatus": 200,
+    "crossDlrCreateStatus": 201,
+    "crossDlrCreatedDispatchId": "6b200cee91f26999021e7edf"
+  },
+  "dbReconciliation": {
+    "dispatch": {
+      "_id": "6b1f9fe291f26999021e7ecb",
+      "dispatchNumber": "DSP-202612-0001",
+      "status": "PARTIALLY_DELIVERED",
+      "reconciliation": {
+        "totalLoadedQuantity": 20,
+        "totalDeliveredQuantity": 17,
+        "totalReturnedQuantity": 2,
+        "totalDamagedQuantity": 1,
+        "totalUndeliveredQuantity": 0,
+        "isStockBalanced": true,
+        "stockVariance": 0,
+        "totalCashCollected": 4000,
+        "cashDeposited": 3800,
+        "cashDifference": -200,
+        "reconciledBy": "6b1f8212e848617bc77b251a",
+        "reconciledAt": "2026-12-14T15:36:13.420Z"
+      },
+      "orders": [
+        {
+          "orderNumber": "ORD-DELIV-A1-6695",
+          "status": "delivered",
+          "cashCollected": 2500,
+          "deliveryProof": null
+        },
+        {
+          "orderNumber": "ORD-DELIV-A2-6695",
+          "status": "partially_delivered",
+          "cashCollected": 1500,
+          "deliveryProof": null
+        }
+      ],
+      "items": [
+        {
+          "sku": "DELIV-E2E-26374",
+          "orderQuantity": 10,
+          "loadedQuantity": 10,
+          "deliveredQuantity": 10,
+          "returnedQuantity": 0,
+          "damagedQuantity": 0,
+          "undeliveredQuantity": 0
+        },
+        {
+          "sku": "DELIV-E2E-26374",
+          "orderQuantity": 10,
+          "loadedQuantity": 10,
+          "deliveredQuantity": 7,
+          "returnedQuantity": 2,
+          "damagedQuantity": 1,
+          "undeliveredQuantity": 0
+        }
+      ]
+    },
+    "orders": [
+      {
+        "_id": "6b1f8212e848617bc77b2523",
+        "orderNumber": "ORD-DELIV-A1-6695",
+        "orderStatus": "FULFILLED",
+        "fulfillmentStatus": "fulfilled",
+        "grandTotal": 2500,
+        "paidAmount": 0
+      },
+      {
+        "_id": "6b1f8212e848617bc77b2524",
+        "orderNumber": "ORD-DELIV-A2-6695",
+        "orderStatus": "PARTIALLY_FULFILLED",
+        "fulfillmentStatus": "partially_fulfilled",
+        "grandTotal": 2500,
+        "paidAmount": 0
+      },
+      {
+        "_id": "6b1f8212e848617bc77b2525",
+        "orderNumber": "ORD-DELIV-B1-6695",
+        "orderStatus": "confirmed",
+        "fulfillmentStatus": "unfulfilled",
+        "grandTotal": 1250,
+        "paidAmount": 0
+      }
+    ],
+    "inventoryBalance": {
+      "onHandQuantity": 73,
+      "reservedQuantity": 0,
+      "availableQuantity": 73,
+      "stockInTransit": 0,
+      "damagedQuantity": 0
+    },
+    "stockMovements": [
+      {
+        "movementNumber": "STK-LOAD-202612-1030",
+        "type": "dispatch_load",
+        "quantity": 10,
+        "previousOnHand": 100,
+        "newOnHand": 100,
+        "previousReserved": 20,
+        "newReserved": 20,
+        "referenceType": "dispatch",
+        "referenceId": "DSP-202612-0001"
+      },
+      {
+        "movementNumber": "STK-LOAD-202612-9515",
+        "type": "dispatch_load",
+        "quantity": 10,
+        "previousOnHand": 100,
+        "newOnHand": 100,
+        "previousReserved": 20,
+        "newReserved": 20,
+        "referenceType": "dispatch",
+        "referenceId": "DSP-202612-0001"
+      },
+      {
+        "movementNumber": "STK-FUL-202612-1524",
+        "type": "sales_fulfillment",
+        "quantity": -10,
+        "previousOnHand": 100,
+        "newOnHand": 90,
+        "previousReserved": 20,
+        "newReserved": 10,
+        "referenceType": "dispatch_delivery",
+        "referenceId": "ORD-DELIV-A1-6695"
+      },
+      {
+        "movementNumber": "STK-FUL-202612-4232",
+        "type": "sales_fulfillment",
+        "quantity": -10,
+        "previousOnHand": 90,
+        "newOnHand": 80,
+        "previousReserved": 10,
+        "newReserved": 0,
+        "referenceType": "dispatch_delivery",
+        "referenceId": "ORD-DELIV-A1-6695"
+      },
+      {
+        "movementNumber": "STK-FUL-202612-7928",
+        "type": "sales_fulfillment",
+        "quantity": -7,
+        "previousOnHand": 80,
+        "newOnHand": 73,
+        "previousReserved": 0,
+        "newReserved": 0,
+        "referenceType": "dispatch_delivery",
+        "referenceId": "ORD-DELIV-A2-6695"
+      }
+    ],
+    "salesReturnsCount": 1,
+    "salesReturns": [
+      {
+        "returnNumber": "SRT-202612-7682",
+        "orderNumber": "ORD-DELIV-A2-6695",
+        "status": "pending",
+        "restocked": false,
+        "items": [
+          {
+            "productId": "6b1f8212e848617bc77b251d",
+            "variantId": "6b1f8212e848617bc77b251e",
+            "name": "DELIVERY_LIVE_E2E_2026_12_14_001 Synthetic Cooking Oil (1L)",
+            "sku": "DELIV-E2E-26374",
+            "returnedQuantity": 2,
+            "customerPriceSnapshot": 250,
+            "condition": "good",
+            "restockEligible": true,
+            "refundAmount": 500,
+            "deductionAmount": 0
+          }
+        ]
+      }
+    ],
+    "journalSummaries": [],
+    "auditLogsCount": 7,
+    "auditActions": [
+      "DISPATCH_CREATED",
+      "DISPATCH_LOADED",
+      "DISPATCH_STARTED",
+      "DISPATCH_DELIVERIES_RECORDED",
+      "DISPATCH_DELIVERIES_RECORDED",
+      "DISPATCH_RECONCILED",
+      "DISPATCH_RECONCILED"
+    ]
+  }
+}

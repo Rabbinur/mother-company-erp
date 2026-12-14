@@ -364,6 +364,7 @@ describe("Phase 3 - Step 6: Delivery & Dispatch Management Test Suite", () => {
         quantity: it.qty,
         customerPriceSnapshot: 150,
         unitPrice: 150,
+        costPrice: 110,
       })),
       save: async function () {
         const i = orders.findIndex((o) => String(o._id) === String(this._id));
@@ -1035,26 +1036,97 @@ describe("Phase 3 - Step 6: Delivery & Dispatch Management Test Suite", () => {
 
     await DispatchService.loadDispatch({ dispatchId: dispatch._id });
 
-    // Attempt delivering 10 (exceeds onHand of 5)
+    // Attempt delivering 10 (exceeds loaded/onHand of 5) -> must reject cleanly
+    await assert.rejects(
+      () =>
+        DispatchService.recordDeliveries({
+          dispatchId: dispatch._id,
+          stops: [
+            {
+              orderId: order._id,
+              status: "delivered",
+              deliveredItems: [
+                {
+                  variantId: varId1,
+                  deliveredQuantity: 10,
+                },
+              ],
+            },
+          ],
+        }),
+      /exceeds loaded quantity/
+    );
+
+    const bal = balances.find((b) => String(b.dealershipId) === String(dId1));
+    assert.equal(bal.onHandQuantity, 5, "Failed delivery must not mutate OnHand quantity");
+    assert.equal(bal.reservedQuantity, 5, "Failed delivery must not mutate Reserved quantity");
+    assert.equal(bal.stockInTransit, 5, "Failed delivery must preserve StockInTransit");
+  });
+
+  test("17. Rejects loading more than warehouse onHandQuantity", async () => {
+    await initInventory(dId1, varId1, 4, 4);
+    const order = await createTestOrder(dId1, "CONFIRMED", [{ variantId: varId1, qty: 4 }]);
+    const dispatch = await DispatchService.createDispatch({
+      businessId: bId,
+      warehouseId: wId,
+      orderIds: [order._id],
+    });
+
+    await assert.rejects(
+      () =>
+        DispatchService.loadDispatch({
+          dispatchId: dispatch._id,
+          loadedItems: [{ orderId: order._id, variantId: varId1, loadedQuantity: 10 }],
+        }),
+      /Insufficient warehouse on-hand stock/
+    );
+  });
+
+  test("18. Tracks damagedQuantity on InventoryBalance and rejects duplicate close or unexplained variance", async () => {
+    await initInventory(dId1, varId1, 10, 10);
+    const order = await createTestOrder(dId1, "CONFIRMED", [{ variantId: varId1, qty: 10 }]);
+    const dispatch = await DispatchService.createDispatch({
+      businessId: bId,
+      warehouseId: wId,
+      orderIds: [order._id],
+    });
+    await DispatchService.loadDispatch({ dispatchId: dispatch._id });
     await DispatchService.recordDeliveries({
       dispatchId: dispatch._id,
       stops: [
         {
           orderId: order._id,
-          status: "delivered",
-          deliveredItems: [
-            {
-              variantId: varId1,
-              deliveredQuantity: 10,
-            },
-          ],
+          status: "partially_delivered",
+          cashCollected: 1000,
+          deliveredItems: [{ variantId: varId1, deliveredQuantity: 8, damagedQuantity: 2 }],
         },
       ],
     });
 
     const bal = balances.find((b) => String(b.dealershipId) === String(dId1));
-    assert.ok(bal.onHandQuantity >= 0, "OnHand quantity must never be negative");
-    assert.ok(bal.reservedQuantity >= 0, "Reserved quantity must never be negative");
-    assert.ok(bal.stockInTransit >= 0, "Stock in transit must never be negative");
+    assert.equal(bal.damagedQuantity, 2);
+    assert.equal(bal.onHandQuantity, 0);
+    assert.equal(bal.stockInTransit, 0);
+
+    await assert.rejects(
+      () => DispatchService.closeAndReconcileDispatch({ dispatchId: dispatch._id, cashDeposited: 900 }),
+      /Variance explanation in notes is required/
+    );
+
+    await DispatchService.closeAndReconcileDispatch({
+      dispatchId: dispatch._id,
+      cashDeposited: 900,
+      notes: "Driver short 100 approved for deduction",
+    });
+
+    await assert.rejects(
+      () =>
+        DispatchService.closeAndReconcileDispatch({
+          dispatchId: dispatch._id,
+          cashDeposited: 900,
+          notes: "Duplicate close attempt",
+        }),
+      /already reconciled and closed/
+    );
   });
 });

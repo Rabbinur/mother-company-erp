@@ -1,0 +1,123 @@
+{
+  "createdDispatchId": "6b1f9fe291f26999021e7ecb",
+  "createdDispatchNumber": null,
+  "testResults": [
+    {
+      "id": "DEL-UI-01",
+      "step": "Open /delivery dashboard (captured in run 1)",
+      "status": "PASS"
+    },
+    {
+      "id": "DEL-LC-01",
+      "step": "Create Dispatch Trip via UI (captured in run 1)",
+      "status": "PASS",
+      "dispatchId": "6b1f9fe291f26999021e7ecb"
+    },
+    {
+      "id": "DEL-LC-02",
+      "step": "Confirm Vehicle Loading & persist after refresh (captured in run 1)",
+      "status": "PASS"
+    },
+    {
+      "id": "DEL-LC-03",
+      "step": "Start Trip (IN_TRANSIT) & persist after refresh (captured in run 1)",
+      "status": "PASS"
+    },
+    {
+      "id": "DEL-RET-01",
+      "step": "Stop 1 Full Delivery (qty 10, cash 2500)",
+      "status": "PASS"
+    },
+    {
+      "id": "DEL-RET-02",
+      "step": "Stop 2 Partial Delivery (7 deliv, 2 ret, 1 dmg, cash 1500)",
+      "status": "PASS"
+    },
+    {
+      "id": "DEL-REC-01",
+      "step": "Reconcile & Close Trip (cash 3800 vs 4000)",
+      "status": "PASS"
+    },
+    {
+      "id": "DEL-REC-02",
+      "step": "Daily Deliveryman Reconciliation Sheet",
+      "status": "PASS"
+    }
+  ],
+  "viewportResults": [
+    {
+      "viewport": "1366x768",
+      "route": "/delivery",
+      "overflowPx": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1366x768",
+      "route": "/delivery/dispatches/6b1f9fe291f26999021e7ecb",
+      "overflowPx": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1366x768",
+      "route": "/delivery/reconciliation",
+      "overflowPx": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1920x1080",
+      "route": "/delivery",
+      "overflowPx": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1920x1080",
+      "route": "/delivery/dispatches/6b1f9fe291f26999021e7ecb",
+      "overflowPx": 0,
+      "ok": true
+    },
+    {
+      "viewport": "1920x1080",
+      "route": "/delivery/reconciliation",
+      "overflowPx": 0,
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "route": "/delivery",
+      "overflowPx": 198,
+      "ok": false
+    },
+    {
+      "viewport": "390x844",
+      "route": "/delivery/dispatches/6b1f9fe291f26999021e7ecb",
+      "overflowPx": 205,
+      "ok": false
+    },
+    {
+      "viewport": "390x844",
+      "route": "/delivery/reconciliation",
+      "overflowPx": 143,
+      "ok": false
+    },
+    {
+      "viewport": "360x800",
+      "route": "/delivery",
+      "overflowPx": 228,
+      "ok": false
+    },
+    {
+      "viewport": "360x800",
+      "route": "/delivery/dispatches/6b1f9fe291f26999021e7ecb",
+      "overflowPx": 235,
+      "ok": false
+    },
+    {
+      "viewport": "360x800",
+      "route": "/delivery/reconciliation",
+      "overflowPx": 173,
+      "ok": false
+    }
+  ],
+  "consoleErrorsCount": 1,
+  "networkFailuresCount": 5
+}

@@ -93,6 +93,18 @@ export interface IDispatchReconciliation {
   totalCashCollected: number;
   cashDeposited: number;
   cashDifference: number;
+  varianceApprovalStatus?: "not_applicable" | "pending_approval" | "approved";
+  varianceApprovedBy?: mongoose.Types.ObjectId;
+  varianceApprovedAt?: Date;
+  varianceApprovalReason?: string;
+  varianceApprovalHistory?: Array<{
+    action: "submitted_with_variance" | "approved";
+    actorId?: mongoose.Types.ObjectId;
+    reason?: string;
+    cashDifference: number;
+    stockVariance: number;
+    timestamp: Date;
+  }>;
   reconciledBy?: mongoose.Types.ObjectId;
   reconciledAt?: Date;
   notes?: string;
@@ -105,6 +117,10 @@ export interface IDispatch extends Document {
   dealershipIds: mongoose.Types.ObjectId[];
   status: DispatchStatus;
   tripDate: Date;
+  plannedDeliveryDate?: Date;
+  deliveryArea?: string;
+  idempotencyKey?: string;
+  notes?: string;
   vehicleId?: mongoose.Types.ObjectId;
   vehicleNumber?: string;
   deliverymanId?: mongoose.Types.ObjectId;
@@ -255,6 +271,24 @@ const DispatchReconciliationSchema = new Schema<IDispatchReconciliation>(
     totalCashCollected: { type: Number, default: 0 },
     cashDeposited: { type: Number, default: 0 },
     cashDifference: { type: Number, default: 0 },
+    varianceApprovalStatus: {
+      type: String,
+      enum: ["not_applicable", "pending_approval", "approved"],
+      default: "not_applicable",
+    },
+    varianceApprovedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    varianceApprovedAt: { type: Date },
+    varianceApprovalReason: { type: String, trim: true },
+    varianceApprovalHistory: [
+      {
+        action: { type: String, enum: ["submitted_with_variance", "approved"], required: true },
+        actorId: { type: Schema.Types.ObjectId, ref: "User" },
+        reason: { type: String, trim: true },
+        cashDifference: { type: Number, default: 0 },
+        stockVariance: { type: Number, default: 0 },
+        timestamp: { type: Date, default: Date.now },
+      },
+    ],
     reconciledBy: { type: Schema.Types.ObjectId, ref: "User" },
     reconciledAt: { type: Date },
     notes: { type: String, trim: true },
@@ -308,6 +342,10 @@ const DispatchSchema = new Schema<IDispatch>(
       index: true,
     },
     tripDate: { type: Date, default: Date.now, index: true },
+    plannedDeliveryDate: { type: Date, index: true },
+    deliveryArea: { type: String, trim: true, index: true },
+    idempotencyKey: { type: String, trim: true },
+    notes: { type: String, trim: true },
     vehicleId: { type: Schema.Types.ObjectId, ref: "Vehicle" },
     vehicleNumber: { type: String, trim: true },
     deliverymanId: { type: Schema.Types.ObjectId, ref: "User", index: true },
@@ -330,6 +368,9 @@ const DispatchSchema = new Schema<IDispatch>(
 DispatchSchema.index({ businessId: 1, status: 1, tripDate: -1 });
 DispatchSchema.index({ businessId: 1, dealershipIds: 1, status: 1 });
 DispatchSchema.index({ businessId: 1, deliverymanId: 1, status: 1 });
+DispatchSchema.index({ businessId: 1, vehicleId: 1, status: 1 });
+DispatchSchema.index({ businessId: 1, deliveryArea: 1, tripDate: -1 });
+DispatchSchema.index({ idempotencyKey: 1 }, { unique: true, sparse: true });
 DispatchSchema.index({ "orders.orderId": 1 });
 
 export const Dispatch: Model<IDispatch> =

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { connectDB } from "@/lib/db/connect";
 import { requireAuth } from "@/lib/auth/session";
+import { authorizeDispatchAccess, DISPATCH_MANAGER_ROLES } from "@/lib/auth/delivery-auth";
 import { DispatchService } from "@/services/DispatchService";
 import {
   successResponse,
@@ -26,7 +27,11 @@ export async function POST(
     return errorResponse("returnId and decision ('approve' | 'reject') are required", 400);
   }
 
+  const { id } = await params;
   await connectDB();
+
+  const authError = await authorizeDispatchAccess(user, id, DISPATCH_MANAGER_ROLES);
+  if (authError) return authError;
 
   try {
     const inspected = await DispatchService.approveSalesReturnInspection({

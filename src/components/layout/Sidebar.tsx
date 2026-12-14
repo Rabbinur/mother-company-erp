@@ -52,6 +52,8 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Central Inventory", href: "/inventory", icon: Warehouse },
   { label: "Purchase Orders", href: "/purchases", icon: Truck },
   { label: "Sales Orders", href: "/orders", icon: ShoppingCart },
+  { label: "Order Planning", href: "/delivery/order-planning", icon: Truck },
+  { label: "Delivery & Dispatch", href: "/delivery", icon: Truck },
   { label: "Customers / Retailers", href: "/customers", icon: Users },
   { label: "Vendors / Suppliers", href: "/vendors", icon: Building2 },
   { label: "Returns Management", href: "/returns", icon: RotateCcw },
@@ -63,7 +65,15 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Audit Logs", href: "/audit-logs", icon: ShieldAlert },
 ];
 
-export function Sidebar({ userRole }: { userRole?: string }) {
+export function Sidebar({
+  userRole,
+  isOpen = false,
+  onClose,
+}: {
+  userRole?: string;
+  isOpen?: boolean;
+  onClose?: () => void;
+}) {
   const pathname = usePathname();
   const [logout] = useLogoutMutation();
 
@@ -76,7 +86,20 @@ export function Sidebar({ userRole }: { userRole?: string }) {
   };
 
   return (
-    <aside className="fixed left-0 top-0 z-30 flex h-screen w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-20 bg-black/50 md:hidden"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        className={cn(
+          "fixed left-0 top-0 z-30 flex h-screen w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-transform duration-200 md:translate-x-0",
+          isOpen ? "translate-x-0" : "-translate-x-full"
+        )}
+      >
       {/* Brand Heading */}
       <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-6">
         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-white font-bold shadow-sm">
@@ -137,5 +160,6 @@ export function Sidebar({ userRole }: { userRole?: string }) {
         </button>
       </div>
     </aside>
+    </>
   );
 }

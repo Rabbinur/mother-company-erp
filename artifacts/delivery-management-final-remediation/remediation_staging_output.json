@@ -1,0 +1,79 @@
+{
+  "tag": "FINAL_REMEDIATION_VERIFY_2026_12_14_001",
+  "db": "mother-company-delar-staging",
+  "ac01": {
+    "listDriverDeniedStatus": 403,
+    "listMgrOkStatus": 200,
+    "drvUpdateDeniedStatus": 403,
+    "dlrBCrossDeniedStatus": 403,
+    "negCostDeniedStatus": 400,
+    "validCostUpdateStatus": 200,
+    "historyCountAfterFirst": 1,
+    "idempCostReplayStatus": 200,
+    "historyCountAfterReplay": 1,
+    "overwriteDeniedStatus": 400,
+    "deliveryStatus": 200,
+    "histJournalLines": [
+      {
+        "accountCode": "1100",
+        "debit": 400,
+        "credit": 0
+      },
+      {
+        "accountCode": "4010",
+        "debit": 0,
+        "credit": 400
+      },
+      {
+        "accountCode": "5010",
+        "debit": 270,
+        "credit": 0
+      },
+      {
+        "accountCode": "1200",
+        "debit": 0,
+        "credit": 270
+      }
+    ],
+    "postJournalEditBlockedStatus": 400
+  },
+  "ux01": {
+    "closePendingStatus": 200,
+    "varianceApprovalStatusAfterClose": "pending_approval",
+    "drvApproveVar403": 403,
+    "mgrApproveVar200": 200,
+    "varianceApprovalStatusAfterApprove": "approved",
+    "historyCount": 2,
+    "dupApproveVar400": 400
+  },
+  "fsms01": {
+    "fsmsReserveStatus": 201,
+    "orderCustomerPriceSnapshot": 175,
+    "orderUnitPrice": 175,
+    "orderCostPrice": 115,
+    "orderPriceSource": "dealership_override",
+    "orderGrandTotal": 525,
+    "fsmsJournalLines": [
+      {
+        "accountCode": "1100",
+        "debit": 525,
+        "credit": 0
+      },
+      {
+        "accountCode": "4010",
+        "debit": 0,
+        "credit": 525
+      },
+      {
+        "accountCode": "5010",
+        "debit": 345,
+        "credit": 0
+      },
+      {
+        "accountCode": "1200",
+        "debit": 0,
+        "credit": 345
+      }
+    ]
+  }
+}

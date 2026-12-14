@@ -243,6 +243,22 @@ export class ProductService {
     if (updateData.status) product.status = updateData.status;
     if (updateData.images) product.images = updateData.images;
 
+    const manualCostPrice =
+      (updateData as any).costPrice !== undefined
+        ? Number((updateData as any).costPrice)
+        : updateData.purchasePrice !== undefined
+          ? Number(updateData.purchasePrice)
+          : undefined;
+    if (manualCostPrice !== undefined) {
+      if (!Number.isFinite(manualCostPrice) || manualCostPrice < 0) {
+        throw new Error("Product costPrice/purchasePrice must be a non-negative number");
+      }
+      await ProductVariant.updateMany(
+        { productId: product._id },
+        { $set: { purchasePrice: manualCostPrice } }
+      );
+    }
+
     if (actor?.userId) {
       product.updatedBy = new mongoose.Types.ObjectId(String(actor.userId));
     }

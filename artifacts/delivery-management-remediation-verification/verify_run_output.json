@@ -1,0 +1,76 @@
+{
+  "tag": "DELIVERY_REMEDIATION_VERIFY_2026_12_14_001",
+  "security": {
+    "crossListStatus": 403,
+    "crossCreateStatus": 403,
+    "crossLoadBStatus": 403,
+    "driverCloseStatus": 403
+  },
+  "concurrencyAndSafety": {
+    "overloadStatus": 400,
+    "concurrentLoadStatuses": [
+      400,
+      200,
+      400
+    ],
+    "stockInTransitAfterConcurrentLoad": 10,
+    "failDelivStatus": 400,
+    "invAfterFailedDeliv": {
+      "onHand": 60,
+      "reserved": 10,
+      "inTransit": 10
+    }
+  },
+  "workflow": {
+    "startStatus": 200,
+    "part1Status": 200,
+    "dupColStatus": 200,
+    "col2Status": 200,
+    "closeNoNotesStatus": 400,
+    "closeOkStatus": 200,
+    "closeDupStatus": 400
+  },
+  "dbState": {
+    "invFinal": {
+      "onHand": 54,
+      "reserved": 4,
+      "available": 50,
+      "damaged": 1,
+      "inTransit": 0
+    },
+    "orderA1": {
+      "orderStatus": "PARTIALLY_FULFILLED",
+      "paidAmount": 1000,
+      "paymentStatus": "partially_paid"
+    },
+    "collectionsCount": 2,
+    "collectionAmounts": [
+      600,
+      400
+    ],
+    "journalsCount": 3,
+    "journals": [
+      {
+        "journalNumber": "JE-202612-0223",
+        "sourceType": "sales_fulfillment",
+        "debitsTotal": 2075,
+        "creditsTotal": 2075,
+        "balanced": true
+      },
+      {
+        "journalNumber": "JE-202612-0224",
+        "sourceType": "customer_payment",
+        "debitsTotal": 600,
+        "creditsTotal": 600,
+        "balanced": true
+      },
+      {
+        "journalNumber": "JE-202612-0225",
+        "sourceType": "customer_payment",
+        "debitsTotal": 400,
+        "creditsTotal": 400,
+        "balanced": true
+      }
+    ]
+  }
+}

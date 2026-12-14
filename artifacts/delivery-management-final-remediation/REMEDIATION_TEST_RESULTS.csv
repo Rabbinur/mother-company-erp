@@ -1,0 +1,18 @@
+TestID,Task,Scenario,Status,Method,ExitCodeOrHttp,Evidence
+T-01,Build,npx tsc --noEmit,PASS,Executed,0,Zero TypeScript errors across Mother ERP
+T-02,Tests,npm test (20 test files / 64 suites),PASS,Executed,0,275/275 tests passed; 0 failed; 0 skipped
+T-03,Build,npm run build,PASS,Executed,0,88/88 static pages built including /orders/historical-cost-price
+T-04,AC-01,Driver GET /orders/missing-cost-price & POST /cost-price,PASS,Live Staging,403,Blocked delivery_staff from historical cost endpoints
+T-05,AC-01,Cross-dealership POST /orders/[id]/cost-price,PASS,Live Staging,403,Dealership B admin blocked from Dealership A order
+T-06,AC-01,Negative manual costPrice rejected,PASS,Live Staging + Unit,400,newCostPrice=-50 rejected
+T-07,AC-01,Valid manual costPrice update & audit history,PASS,Live Staging + Unit,200,newCostPrice=135 saved; costPriceHistory length 1 + AuditLog
+T-08,AC-01,Idempotent costPrice replay,PASS,Live Staging + Unit,200,Repeated idempotencyKey did not duplicate costPriceHistory
+T-09,AC-01,Overwrite existing costPrice snapshot blocked,PASS,Live Staging + Unit,400,Rejected overwrite without matching idempotencyKey
+T-10,AC-01,Delivery COGS uses manually supplied costPrice,PASS,Live Staging,200,Journal posted 5010 Dr 270 / 1200 Cr 270 (2 x 135)
+T-11,AC-01,Post-journal costPrice edit blocked,PASS,Live Staging,400,Blocked modifying order with posted sales_fulfillment journal
+T-12,FSMS-01,FSMS reserve order applies dealership customerPrice override,PASS,Live Staging + Unit,201,customerPriceSnapshot=175 (override) vs 200 (catalog); priceSource=dealership_override
+T-13,FSMS-01,FSMS delivered order revenue & COGS consistency,PASS,Live Staging,200,Revenue 525 (3x175) & COGS 345 (3x115) posted to JournalEntry
+T-14,UX-01,Non-zero variance close sets pending_approval,PASS,Live Staging,200,varianceApprovalStatus=pending_approval
+T-15,UX-01,Driver self-approval blocked,PASS,Live Staging,403,Driver calling approve-variance returned 403
+T-16,UX-01,Manager variance approval & duplicate rejection,PASS,Live Staging,200 / 400,Approved status locked with historyCount=2; duplicate returned 400
+T-17,ENV-01,Cross-environment DB & placeholder secret guards,PASS,Unit Test,0,validateEnvironmentIsolation blocks prod->staging, staging->prod, weak JWT

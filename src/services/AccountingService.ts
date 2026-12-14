@@ -463,10 +463,19 @@ export class AccountingService {
     businessId?: string | mongoose.Types.ObjectId,
     session?: mongoose.ClientSession
   ): Promise<string> {
+    void businessId;
     const ym = new Date().toISOString().slice(0, 7).replace("-", "");
-    const key = businessId ? `je_${String(businessId)}_${ym}` : `je_global_${ym}`;
-    const seq = await Counter.getNextSequence(key, session);
-    return generateReferenceCode("JE", seq);
+    const key = `je_global_${ym}`;
+    for (let attempt = 0; attempt < 25; attempt++) {
+      const seq = await Counter.getNextSequence(key, session);
+      const candidate = generateReferenceCode("JE", seq);
+      if (typeof JournalEntry.exists === "function") {
+        const collision = await JournalEntry.exists({ journalNumber: candidate }).session(session || null);
+        if (collision) continue;
+      }
+      return candidate;
+    }
+    return generateReferenceCode("JE", Date.now() % 1000000);
   }
 
   /**
@@ -743,37 +752,54 @@ export class AccountingService {
         );
       }
 
-      const journalNumber = await this.generateJournalNumber(bId, session);
       const narrationText = input.narration?.trim() || input.description?.trim() || "Journal Entry";
+      let entry: any = null;
+      let lastDupErr: unknown = null;
 
-      const createdEntries = (await JournalEntry.create(
-        [
-          {
-            businessId: bId,
-            dealershipId: dId,
-            journalNumber,
-            entryNumber: journalNumber,
-            postingDate,
-            date: postingDate,
-            sourceType: input.sourceType || input.referenceType || "manual_adjustment",
-            sourceId: input.sourceId || input.referenceId,
-            referenceType: input.referenceType || input.sourceType || "manual_adjustment",
-            referenceId: input.referenceId || input.sourceId,
-            narration: narrationText,
-            description: narrationText,
-            lines: validatedLines,
-            debitsTotal,
-            creditsTotal,
-            status: "POSTED",
-            isPosted: true,
-            postedBy: actId,
-            postedAt: new Date(),
-            idempotencyKey: input.idempotencyKey,
-          } as any,
-        ],
-        session ? { session } : {}
-      )) as any[];
-      const entry = createdEntries[0];
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const journalNumber = await this.generateJournalNumber(bId, session);
+        try {
+          const createdEntries = (await JournalEntry.create(
+            [
+              {
+                businessId: bId,
+                dealershipId: dId,
+                journalNumber,
+                entryNumber: journalNumber,
+                postingDate,
+                date: postingDate,
+                sourceType: input.sourceType || input.referenceType || "manual_adjustment",
+                sourceId: input.sourceId || input.referenceId,
+                referenceType: input.referenceType || input.sourceType || "manual_adjustment",
+                referenceId: input.referenceId || input.sourceId,
+                narration: narrationText,
+                description: narrationText,
+                lines: validatedLines,
+                debitsTotal,
+                creditsTotal,
+                status: "POSTED",
+                isPosted: true,
+                postedBy: actId,
+                postedAt: new Date(),
+                idempotencyKey: input.idempotencyKey,
+              } as any,
+            ],
+            session ? { session } : {}
+          )) as any[];
+          entry = createdEntries[0];
+          break;
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : String(err);
+          const isJournalNumberDup =
+            msg.includes("11000") && msg.includes("journalNumber");
+          if (isJournalNumberDup && attempt < 4) {
+            lastDupErr = err;
+            continue;
+          }
+          throw err;
+        }
+      }
+      if (!entry) throw lastDupErr || new Error("Failed to allocate unique journalNumber");
 
       return entry;
     }, input.session);
@@ -1048,6 +1074,7 @@ export class AccountingService {
     batchCostTotal?: number;
     cogsAmount?: number;
     customerName?: string;
+    idempotencyKey?: string;
     postedBy?: string | mongoose.Types.ObjectId;
     session?: mongoose.ClientSession;
   }): Promise<IJournalEntry> {
@@ -1108,7 +1135,7 @@ export class AccountingService {
       sourceType: "sales_fulfillment",
       sourceId: String(params.orderId),
       narration: `Delivered sales order ${params.orderNumber} to ${params.customerName || "Customer"}`,
-      idempotencyKey: `sales_fulfill_${String(params.orderId)}`,
+      idempotencyKey: params.idempotencyKey || `sales_fulfill_${String(params.orderId)}`,
       postedBy: params.postedBy,
       session: params.session,
       lines,

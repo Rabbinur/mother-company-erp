@@ -1,0 +1,15 @@
+test_id,category,scenario,expected,actual,status
+VER-SEC-01,Security,Cross-dealership GET ?dealershipId=dlrB as Dealer A Admin,403,HTTP 403,PASS
+VER-SEC-02,Security,Cross-dealership POST /dispatches with Order B1 as Dealer A Admin,403,HTTP 403,PASS
+VER-SEC-03,Security,Cross-dealership POST /load on Dispatch B as Dealer A Admin,403,HTTP 403,PASS
+VER-SEC-04,RBAC,Driver calls POST /close on assigned dispatch,403,HTTP 403,PASS
+VER-INV-01,Inventory,Over-load 999 > 60 onHand,400,HTTP 400,PASS
+VER-INV-02,Concurrency,3 concurrent POST /load requests,1x 200 and 2x 400 with inTransit=10,[400 200 400] inTransit=10,PASS
+VER-INV-03,Rollback,Failed delivery write (11 > 10),400 with full rollback,HTTP 400 onHand=60 reserved=10 inTransit=10,PASS
+VER-INV-04,Inventory,Partial delivery (5 deliv 1 ret 1 dmg from 10) + close (3 undeliv),onHand=54 reserved=4 avail=50 dmg=1 inTransit=0,onHand=54 reserved=4 avail=50 dmg=1 inTransit=0,PASS
+VER-ACC-01,Accounting,Partial delivery GL journal,Balanced Dr==Cr,JE-202612-0223 debits=2075 credits=2075 balanced=true,PASS
+VER-ACC-02,Accounting,Duplicate cash collection retry (colKey1),No duplicate payment,paidAmount stayed 600 before col2,PASS
+VER-ACC-03,Accounting,Second legitimate cash collection (colKey2 400),paidAmount=1000 and 2 balanced payment JEs,paidAmount=1000 collections=2 JE-0224(600) JE-0225(400),PASS
+VER-REC-01,Reconciliation,Close with unexplained variance,400,HTTP 400,PASS
+VER-REC-02,Reconciliation,Close with manager notes then duplicate close,200 then 400,HTTP 200 then HTTP 400,PASS
+VER-UI-01,Build/Tests,tsc --noEmit + npm test + npm run build,0 errors 268/268 87 pages,0 errors 268/268 87 pages,PASS

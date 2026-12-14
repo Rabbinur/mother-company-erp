@@ -1,0 +1,85 @@
+{
+  "securityChecks": {
+    "crossDlrListStatus": 200,
+    "crossDlrCreateStatus": 400,
+    "driverCloseStatus": 403
+  },
+  "workflowChecks": {
+    "dispId": "6b20113e3cd970bb548c911e",
+    "dispNum": "DSP-202612-0003",
+    "createStatus": 201,
+    "overloadStatus": 400,
+    "loadStatus": 200,
+    "startStatus": 200,
+    "delivStatus": 200,
+    "closeNoNotesStatus": 400,
+    "closeOkStatus": 200,
+    "closeDupStatus": 400
+  },
+  "dbReconciliation002": {
+    "inventory": {
+      "onHandQuantity": 42,
+      "reservedQuantity": 2,
+      "availableQuantity": 40,
+      "damagedQuantity": 1,
+      "stockInTransit": 0
+    },
+    "order": {
+      "orderStatus": "PARTIALLY_FULFILLED",
+      "fulfillmentStatus": "partially_fulfilled",
+      "paidAmount": 1500,
+      "paymentStatus": "partially_paid"
+    },
+    "journalsCount": 2,
+    "journals": [
+      {
+        "journalNumber": "JE-202612-0222",
+        "sourceType": "customer_payment",
+        "balanced": false
+      },
+      {
+        "journalNumber": "JE-202612-0221",
+        "sourceType": "sales_fulfillment",
+        "balanced": false
+      }
+    ]
+  },
+  "mobileViewports": [
+    {
+      "viewport": "360x800",
+      "route": "/delivery",
+      "overflowPx": 0,
+      "ok": true
+    },
+    {
+      "viewport": "360x800",
+      "route": "/delivery/dispatches/6b20113e3cd970bb548c911e",
+      "overflowPx": 0,
+      "ok": true
+    },
+    {
+      "viewport": "360x800",
+      "route": "/delivery/reconciliation",
+      "overflowPx": 0,
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "route": "/delivery",
+      "overflowPx": 0,
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "route": "/delivery/dispatches/6b20113e3cd970bb548c911e",
+      "overflowPx": 0,
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "route": "/delivery/reconciliation",
+      "overflowPx": 0,
+      "ok": true
+    }
+  ]
+}

@@ -154,6 +154,7 @@ export class SalesOrderService {
         customerPriceSnapshot: priceInfo.customerPrice,
         retailPriceSnapshot: priceInfo.retailPrice,
         unitPrice: priceInfo.customerPrice,
+        costPrice: Number(priceInfo.purchasePrice || 0) > 0 ? Number(priceInfo.purchasePrice) : undefined,
         discount: disc,
         subtotal: lineSubtotal,
         priceEffectiveDate: new Date(),
@@ -269,6 +270,7 @@ export class SalesOrderService {
           customerPriceSnapshot: priceInfo.customerPrice,
           retailPriceSnapshot: priceInfo.retailPrice,
           unitPrice: priceInfo.customerPrice,
+          costPrice: Number(priceInfo.purchasePrice || 0) > 0 ? Number(priceInfo.purchasePrice) : undefined,
           discount: disc,
           subtotal: lineSubtotal,
           priceEffectiveDate: new Date(),
@@ -337,20 +339,30 @@ export class SalesOrderService {
       }
     }
 
-    // 2. Re-verify prices and ensure immutable pricing snapshot
+    // 2. Re-verify prices and ensure immutable pricing & cost snapshot at confirmation
     for (const item of order.items) {
-      if (!item.customerPriceSnapshot || item.customerPriceSnapshot <= 0) {
+      if (
+        !item.customerPriceSnapshot ||
+        item.customerPriceSnapshot <= 0 ||
+        !item.costPrice ||
+        item.costPrice <= 0
+      ) {
         const pInfo = await PricingService.resolveActivePrice({
           businessId: order.businessId,
           dealershipId: order.dealershipId,
           productId: item.productId,
           variantId: item.variantId,
         });
-        item.customerPriceSnapshot = pInfo.customerPrice;
-        item.retailPriceSnapshot = pInfo.retailPrice;
-        item.unitPrice = pInfo.customerPrice;
-        item.priceSource = pInfo.priceSource;
-        item.priceEffectiveDate = new Date();
+        if (!item.customerPriceSnapshot || item.customerPriceSnapshot <= 0) {
+          item.customerPriceSnapshot = pInfo.customerPrice;
+          item.retailPriceSnapshot = pInfo.retailPrice;
+          item.unitPrice = pInfo.customerPrice;
+          item.priceSource = pInfo.priceSource;
+          item.priceEffectiveDate = new Date();
+        }
+        if ((!item.costPrice || item.costPrice <= 0) && Number(pInfo.purchasePrice || 0) > 0) {
+          item.costPrice = Number(pInfo.purchasePrice);
+        }
       }
     }
 

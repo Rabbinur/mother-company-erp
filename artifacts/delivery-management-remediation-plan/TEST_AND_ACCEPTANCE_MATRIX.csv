@@ -1,0 +1,25 @@
+test_id,category,scenario,expected_result
+INV-01,Inventory,Failed Order.save() during recordDeliveries,Transaction rolls back InventoryBalance and StockMovement (0 variance)
+INV-02,Inventory,Duplicate delivery submission on delivered stop,Idempotent guard skips re-deduction; onHand unchanged
+INV-03,Inventory,Concurrent loadDispatch requests on same trip,Only first succeeds; second fails status guard (no double stockInTransit)
+INV-04,Inventory,Load quantity exceeding warehouse onHandQuantity,HTTP 400 Insufficient warehouse on-hand stock; no mutation
+INV-05,Inventory,Warehouse-to-van reconciliation (Loaded = Deliv + Ret + Dmg + Undeliv),stockVariance == 0 and stockInTransit == 0 after close
+INV-06,Inventory,Partial delivery (7 deliv 2 ret 1 dmg from 10),onHand -8 reserved 2 damaged +1 SRT pending
+INV-07,Inventory,Undelivered stock returned on close,stockInTransit decremented by undeliveredQty and STK-RET logged
+SEC-01,Security,Dealership A admin queries GET /dispatches?dealershipId=dlrB,HTTP 403 Cross-dealership dispatch listing denied
+SEC-02,Security,Dealership A admin creates dispatch with Dealership B order,HTTP 403 Cross-dealership order dispatch denied
+SEC-03,Security,Dealership A admin calls /load on Dealership B dispatch,HTTP 403 Cross-dealership dispatch access denied
+SEC-04,Security,Driver calls /deliveries on unassigned dispatch,HTTP 403 You are not assigned to this dispatch trip
+SEC-05,Security,Driver calls /close on dispatch,HTTP 403 Role delivery_staff not authorized
+SEC-06,Security,Manager calls /close twice on closed dispatch,Second call rejected (already reconciled and closed)
+ACC-01,Accounting,Full delivery GL journal,Balanced Dr 1100/5010 == Cr 4010/1200 created atomically
+ACC-02,Accounting,Partial delivery GL journal,Proportional revenue and COGS posted for deliveredQty only
+ACC-03,Accounting,Cash collection during delivery,Order.paidAmount updated and balanced Dr 1010 == Cr 1100 posted
+ACC-04,Accounting,Cash deposit with unexplained -200 variance,HTTP 400 Variance explanation in notes is required
+ACC-05,Accounting,Duplicate cash collection retry,Idempotency key cust_pay_{dispatchId}_{orderId} prevents duplicate JE
+UI-01,UI,Desktop 1366x768 & 1920x1080 across /delivery routes,0px horizontal overflow
+UI-02,UI,Mobile 360x800 & 390x844 across /delivery routes,0px horizontal overflow with collapsible drawer
+UI-03,UI,Delivery proof submission in StopDeliveryModal,deliveryProof / GPS / signature / photo saved and persisted
+INT-01,Integration,FSMS order accepted by Mother ERP,Confirmed order eligible for Area-wise Order Planning
+INT-02,Integration,Area-wise bulk trip assignment,Multiple confirmed orders grouped by area into 1 Dispatch
+INT-03,Integration,Delivery Man PWA trip execution & status sync,Updates Mother ERP Dispatch and syncs order status to FSMS idempotently

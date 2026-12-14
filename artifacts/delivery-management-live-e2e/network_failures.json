@@ -1,0 +1,32 @@
+[
+  {
+    "time": "2026-12-14T07:59:15.545Z",
+    "url": "http://127.0.0.1:3041/api/v1/auth/me",
+    "failure": "net::ERR_ABORTED",
+    "method": "GET"
+  },
+  {
+    "time": "2026-12-14T07:59:36.652Z",
+    "url": "http://127.0.0.1:3041/returns?_rsc=HBY-k1n_aO4l0R0H",
+    "failure": "net::ERR_ABORTED",
+    "method": "GET"
+  },
+  {
+    "time": "2026-12-14T07:59:36.652Z",
+    "url": "http://127.0.0.1:3041/payments?_rsc=HBY-k1n_aO4l0R0H",
+    "failure": "net::ERR_ABORTED",
+    "method": "GET"
+  },
+  {
+    "time": "2026-12-14T07:59:36.652Z",
+    "url": "http://127.0.0.1:3041/expenses?_rsc=HBY-k1n_aO4l0R0H",
+    "failure": "net::ERR_ABORTED",
+    "method": "GET"
+  },
+  {
+    "time": "2026-12-14T07:59:36.652Z",
+    "url": "http://127.0.0.1:3041/accounts?_rsc=HBY-k1n_aO4l0R0H",
+    "failure": "net::ERR_ABORTED",
+    "method": "GET"
+  }
+]

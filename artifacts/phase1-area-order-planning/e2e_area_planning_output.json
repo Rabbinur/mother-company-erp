@@ -1,0 +1,29 @@
+{
+  "tag": "AREA_PLANNING_E2E_2026_12_15_001",
+  "db": "mother-company-delar-staging",
+  "poolPhulpurFoundCount": 3,
+  "areasResStatus": 200,
+  "driversResCount": 4,
+  "vehiclesResCount": 1,
+  "driverDeniedBulkStatus": 403,
+  "crossDlrDeniedStatus": 400,
+  "mixedAreaDeniedStatus": 400,
+  "bulkCreateStatus": 201,
+  "bulkCreateOrderCount": 3,
+  "bulkReplayStatus": 200,
+  "bulkReplaySameTripId": true,
+  "dupAssignDeniedStatus": 400,
+  "inventoryAfterCreate": {
+    "onHand": 50,
+    "reserved": 20,
+    "inTransit": 0
+  },
+  "journalsAfterCreate": 0,
+  "cancelStatus": 200,
+  "ordersUnboundCount": 3,
+  "inventoryAfterCancel": {
+    "onHand": 50,
+    "reserved": 20,
+    "inTransit": 0
+  }
+}

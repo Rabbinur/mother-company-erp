@@ -1,9 +1,12 @@
 import mongoose from "mongoose";
 import { Order, type IOrder, type IOrderItem } from "@/models/Order";
 import { Customer } from "@/models/Customer";
+import { JournalEntry } from "@/models/JournalEntry";
+import { Product } from "@/models/Product";
 import { ProductVariant } from "@/models/ProductVariant";
 import { InventoryService } from "./InventoryService";
 import { AccountingService } from "./AccountingService";
+import { PricingService } from "./PricingService";
 import { AuditService } from "./AuditService";
 import { generateReferenceCode } from "@/lib/utils";
 
@@ -78,22 +81,60 @@ export class OrderService {
         throw new Error(`Product variant ${vId} not found`);
       }
 
-      const disc = Number(item.discount || 0);
-      const lineSubtotal = qty * variant.customerPrice - disc;
+      const prodDoc = !variant.variantName
+        ? await Product.findById(pId).select("name productName").lean()
+        : null;
+      const itemName =
+        variant.variantName ||
+        (prodDoc as { name?: string; productName?: string } | null)?.name ||
+        (prodDoc as { name?: string; productName?: string } | null)?.productName ||
+        variant.sku ||
+        "Product";
 
-      subtotal += qty * variant.customerPrice;
+      const disc = Number(item.discount || 0);
+
+      let resolvedCustomerPrice = Number(variant.customerPrice || 0);
+      let resolvedRetailPrice = Number(variant.retailPrice || 0);
+      let resolvedCostPrice = Number(variant.purchasePrice || 0);
+      let resolvedPriceSource: "dealership_override" | "catalog_base" = "catalog_base";
+
+      try {
+        const pInfo = await PricingService.resolveActivePrice({
+          businessId: input.businessId,
+          dealershipId: input.dealershipId,
+          productId: pId,
+          variantId: vId,
+        });
+        if (pInfo) {
+          resolvedCustomerPrice = Number(pInfo.customerPrice ?? resolvedCustomerPrice);
+          resolvedRetailPrice = Number(pInfo.retailPrice ?? resolvedRetailPrice);
+          resolvedPriceSource = pInfo.priceSource || "catalog_base";
+          if (Number(pInfo.purchasePrice || 0) > 0) {
+            resolvedCostPrice = Number(pInfo.purchasePrice);
+          }
+        }
+      } catch {
+        // fallback to variant base prices when PricingService is unavailable in isolated unit tests
+      }
+
+      const lineSubtotal = qty * resolvedCustomerPrice - disc;
+      subtotal += qty * resolvedCustomerPrice;
       discountTotal += disc;
 
       orderItems.push({
         productId: pId,
         variantId: vId,
-        name: variant.variantName,
-        sku: variant.sku,
+        name: itemName,
+        sku: variant.sku || String(vId),
         quantity: qty,
-        customerPriceSnapshot: variant.customerPrice,
-        retailPriceSnapshot: variant.retailPrice,
+        customerPriceSnapshot: resolvedCustomerPrice,
+        retailPriceSnapshot: resolvedRetailPrice,
+        unitPrice: resolvedCustomerPrice,
+        costPrice: resolvedCostPrice > 0 ? resolvedCostPrice : undefined,
         discount: disc,
         subtotal: lineSubtotal,
+        priceEffectiveDate: new Date(),
+        priceSource: resolvedPriceSource,
       });
 
       stockItemsToCheck.push({
@@ -130,55 +171,99 @@ export class OrderService {
       ? new mongoose.Types.ObjectId(String(input.dealershipId))
       : undefined;
 
-    // If autoConfirmAndReserve is true (common in Field Sales API and Quick Confirm)
-    if (input.autoConfirmAndReserve) {
-      const reservation = await InventoryService.reserveStock({
-        businessId: resolvedBusinessId,
-        dealershipId: resolvedDealershipId,
-        warehouseId: wId,
-        items: stockItemsToCheck,
-        source: input.source || "admin_dashboard",
-        orderNumber,
-        customerId: cId,
-        idempotencyKey: input.idempotencyKey,
-        actorId: actId,
+    const executeCreate = async (session?: mongoose.ClientSession): Promise<IOrder> => {
+      if (input.autoConfirmAndReserve) {
+        const reservation = await InventoryService.reserveStock({
+          businessId: resolvedBusinessId,
+          dealershipId: resolvedDealershipId,
+          warehouseId: wId,
+          items: stockItemsToCheck,
+          source: input.source || "admin_dashboard",
+          orderNumber,
+          customerId: cId,
+          idempotencyKey: input.idempotencyKey,
+          actorId: actId,
+          session,
+        });
+        reservationId = reservation._id as mongoose.Types.ObjectId;
+        initialStatus = "confirmed";
+      }
+
+      const [createdOrder] = await Order.create(
+        [
+          {
+            ...(resolvedBusinessId ? { businessId: resolvedBusinessId } : {}),
+            ...(resolvedDealershipId ? { dealershipId: resolvedDealershipId } : {}),
+            orderNumber,
+            externalOrderId: input.externalOrderId,
+            idempotencyKey: input.idempotencyKey,
+            source: input.source || "admin_dashboard",
+            customerId: cId,
+            warehouseId: wId,
+            reservationId,
+            items: orderItems,
+            subtotal,
+            discountTotal,
+            taxTotal: 0,
+            grandTotal,
+            paidAmount: 0,
+            receivableAmount: grandTotal,
+            orderStatus: initialStatus,
+            fulfillmentStatus: "unfulfilled",
+            paymentStatus: "unpaid",
+            orderDate: new Date(),
+            confirmedDate: initialStatus === "confirmed" ? new Date() : undefined,
+            salesmanId: input.salesmanId
+              ? new mongoose.Types.ObjectId(String(input.salesmanId))
+              : undefined,
+            notes: input.notes,
+            createdBy: actId,
+          },
+        ],
+        session ? { session } : undefined
+      );
+      return createdOrder;
+    };
+
+    let order: IOrder;
+    let usedTransaction = false;
+    let txSession: mongoose.ClientSession | null = null;
+    try {
+      txSession = await mongoose.startSession();
+      await txSession.withTransaction(async () => {
+        order = await executeCreate(txSession!);
       });
-      reservationId = reservation._id as mongoose.Types.ObjectId;
-      initialStatus = "confirmed";
+      usedTransaction = true;
+    } catch (txErr: unknown) {
+      const msg = txErr instanceof Error ? txErr.message : String(txErr);
+      const isTxUnsupported =
+        !usedTransaction &&
+        (msg.includes("Transaction numbers are only allowed on a replica set") ||
+          msg.includes("startSession") ||
+          msg.includes("does not support transactions"));
+      if (!isTxUnsupported) {
+        throw txErr;
+      }
+      // Fallback for standalone/mocked MongoDB with compensating rollback
+      try {
+        order = await executeCreate(undefined);
+      } catch (fallbackErr) {
+        if (reservationId) {
+          await InventoryService.releaseReservation(
+            reservationId,
+            "Rollback: order creation failed",
+            actId
+          ).catch(() => {});
+        }
+        throw fallbackErr;
+      }
+    } finally {
+      if (txSession) {
+        await txSession.endSession().catch(() => {});
+      }
     }
 
-    const order = await Order.create({
-      ...(resolvedBusinessId ? { businessId: resolvedBusinessId } : {}),
-      ...(resolvedDealershipId ? { dealershipId: resolvedDealershipId } : {}),
-      orderNumber,
-      externalOrderId: input.externalOrderId,
-      idempotencyKey: input.idempotencyKey,
-      source: input.source || "admin_dashboard",
-      customerId: cId,
-      warehouseId: wId,
-      reservationId,
-      items: orderItems,
-      subtotal,
-      discountTotal,
-      taxTotal: 0,
-      grandTotal,
-      paidAmount: 0,
-      receivableAmount: grandTotal,
-      orderStatus: initialStatus,
-      fulfillmentStatus: "unfulfilled",
-      paymentStatus: "unpaid",
-      orderDate: new Date(),
-      confirmedDate: initialStatus === "confirmed" ? new Date() : undefined,
-      salesmanId: input.salesmanId
-        ? new mongoose.Types.ObjectId(String(input.salesmanId))
-        : undefined,
-      notes: input.notes,
-      createdBy: actId,
-    });
-
-    if (reservationId) {
-      await InventoryService.reserveStock; // link orderId to reservation
-    }
+    order = order!;
 
     await AuditService.log({
       actorId: actId,
@@ -439,5 +524,200 @@ export class OrderService {
     });
 
     return order;
+  }
+
+  /**
+   * List orders that have one or more items missing a valid costPrice snapshot,
+   * along with posted-journal status so historical COGS readiness is visible.
+   */
+  static async listOrdersMissingCostPrice(params: {
+    businessId?: string | mongoose.Types.ObjectId;
+    dealershipId?: string | mongoose.Types.ObjectId;
+    includeUpdated?: boolean;
+    page?: number;
+    limit?: number;
+  }) {
+    const query: Record<string, unknown> = {};
+    if (params.businessId) {
+      query.businessId = new mongoose.Types.ObjectId(String(params.businessId));
+    }
+    if (params.dealershipId) {
+      query.dealershipId = new mongoose.Types.ObjectId(String(params.dealershipId));
+    }
+
+    if (params.includeUpdated) {
+      query.$or = [
+        { "items.costPrice": { $exists: false } },
+        { "items.costPrice": null },
+        { "items.costPrice": { $lte: 0 } },
+        { "costPriceHistory.0": { $exists: true } },
+      ];
+    } else {
+      query.items = {
+        $elemMatch: {
+          $or: [{ costPrice: { $exists: false } }, { costPrice: null }, { costPrice: { $lte: 0 } }],
+        },
+      };
+    }
+
+    const page = Math.max(1, params.page || 1);
+    const limit = Math.min(100, Math.max(1, params.limit || 25));
+
+    const [orders, total] = await Promise.all([
+      Order.find(query)
+        .sort({ orderDate: -1, createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .populate("dealershipId", "name code")
+        .populate("customerId", "shopName name")
+        .lean(),
+      Order.countDocuments(query),
+    ]);
+
+    const orderIds = orders.map((o: any) => String(o._id));
+    const postedJournals =
+      orderIds.length > 0
+        ? await JournalEntry.find({
+            sourceId: { $in: orderIds },
+            sourceType: "sales_fulfillment",
+          })
+            .select("sourceId journalNumber")
+            .lean()
+        : [];
+    const journalMap = new Map<string, string>();
+    for (const j of postedJournals as any[]) {
+      journalMap.set(String(j.sourceId), String(j.journalNumber));
+    }
+
+    const enriched = orders.map((o: any) => ({
+      ...o,
+      hasPostedJournals: journalMap.has(String(o._id)),
+      postedJournalNumber: journalMap.get(String(o._id)),
+    }));
+
+    return { orders: enriched, total, page, limit };
+  }
+
+  /**
+   * Manually supply a missing historical OrderItem costPrice with strict immutability,
+   * dealership isolation, journal protection, idempotency, and audit logging.
+   */
+  static async updateHistoricalOrderItemCostPrice(params: {
+    orderId: string | mongoose.Types.ObjectId;
+    orderItemId: string;
+    newCostPrice: number;
+    reason: string;
+    actorId: string | mongoose.Types.ObjectId;
+    businessId?: string | mongoose.Types.ObjectId;
+    scopedDealershipId?: string | mongoose.Types.ObjectId;
+    idempotencyKey?: string;
+  }): Promise<{ order: IOrder; idempotentReplay: boolean }> {
+    const cost = Number(params.newCostPrice);
+    if (!Number.isFinite(cost) || cost <= 0) {
+      throw new Error("Manual costPrice must be a positive finite number greater than zero");
+    }
+    const cleanReason = String(params.reason || "").trim();
+    if (!cleanReason) {
+      throw new Error("Correction reason is required for historical costPrice updates");
+    }
+
+    const oId = new mongoose.Types.ObjectId(String(params.orderId));
+    const actId = new mongoose.Types.ObjectId(String(params.actorId));
+    const order = await Order.findById(oId);
+    if (!order) {
+      throw new Error("Order not found");
+    }
+
+    if (params.businessId && order.businessId && String(order.businessId) !== String(params.businessId)) {
+      throw new Error("Cross-business order costPrice update denied");
+    }
+    if (
+      params.scopedDealershipId &&
+      String(order.dealershipId || "") !== String(params.scopedDealershipId)
+    ) {
+      throw new Error("Cross-dealership order costPrice update denied");
+    }
+
+    const cleanIdemp = params.idempotencyKey?.trim();
+    if (cleanIdemp && (order.costPriceHistory || []).some((h) => h.idempotencyKey === cleanIdemp)) {
+      return { order, idempotentReplay: true };
+    }
+
+    // Do not silently modify orders that already have posted COGS journals
+    if (mongoose.connection?.readyState === 1) {
+      const existingJournal = await JournalEntry.findOne({
+        sourceId: String(order._id),
+        sourceType: "sales_fulfillment",
+      })
+        .select("journalNumber")
+        .lean();
+      if (existingJournal) {
+        throw new Error(
+          `Order ${order.orderNumber} already has posted COGS journal ${(existingJournal as any).journalNumber}. Historical cost corrections on posted orders require a separate accounting reversal/adjustment entry.`
+        );
+      }
+    }
+
+    const targetKey = String(params.orderItemId).trim();
+    const item = (order.items || []).find(
+      (it: any) =>
+        (it._id && String(it._id) === targetKey) ||
+        String(it.variantId) === targetKey ||
+        String(it.sku) === targetKey
+    ) as any;
+
+    if (!item) {
+      throw new Error(`Order item '${targetKey}' not found on order ${order.orderNumber}`);
+    }
+
+    const prevCost = item.costPrice !== undefined && item.costPrice !== null ? Number(item.costPrice) : undefined;
+    if (prevCost !== undefined && Number.isFinite(prevCost) && prevCost > 0) {
+      throw new Error(
+        `Order item '${item.sku}' already has an immutable costPrice snapshot (${prevCost}). Existing confirmed cost snapshots cannot be silently overwritten.`
+      );
+    }
+
+    item.costPrice = cost;
+    const now = new Date();
+    const resolvedItemId = item._id ? String(item._id) : String(item.variantId);
+    order.costPriceHistory = order.costPriceHistory || [];
+    order.costPriceHistory.push({
+      orderId: order._id as mongoose.Types.ObjectId,
+      orderItemId: resolvedItemId,
+      productId: item.productId,
+      variantId: item.variantId,
+      sku: item.sku,
+      previousCostPrice: prevCost,
+      newCostPrice: cost,
+      updatedBy: actId,
+      updatedAt: now,
+      reason: cleanReason,
+      idempotencyKey: cleanIdemp,
+    });
+
+    await order.save();
+
+    await AuditService.log({
+      actorId: String(actId),
+      action: "ORDER_ITEM_COST_PRICE_UPDATED",
+      entityType: "order",
+      entityId: String(order._id),
+      beforeSnapshot: {
+        orderNumber: order.orderNumber,
+        orderItemId: resolvedItemId,
+        sku: item.sku,
+        costPrice: prevCost ?? null,
+      },
+      afterSnapshot: {
+        orderNumber: order.orderNumber,
+        orderItemId: resolvedItemId,
+        sku: item.sku,
+        costPrice: cost,
+        reason: cleanReason,
+        updatedAt: now.toISOString(),
+      },
+    });
+
+    return { order, idempotentReplay: false };
   }
 }

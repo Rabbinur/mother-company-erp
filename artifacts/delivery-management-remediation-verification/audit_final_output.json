@@ -1,0 +1,244 @@
+{
+  "tag": "FINAL_AUDIT_VERIFY_2026_12_14",
+  "prevTag": "DELIVERY_REMEDIATION_VERIFY_2026_12_14_001",
+  "timestamp": "2026-12-14T17:05:36.511Z",
+  "partA_prevReconciliation": {
+    "productFound": true,
+    "productId": "6b2015278ac74a1a1a03508e",
+    "sku": "DELIV-V-79430",
+    "movementCount": 4,
+    "movements": [
+      {
+        "movementNumber": "STK-LOAD-202612-4669",
+        "type": "dispatch_load",
+        "quantity": 10,
+        "prevOnHand": 60,
+        "newOnHand": 60,
+        "prevReserved": 10,
+        "newReserved": 10,
+        "referenceType": "dispatch",
+        "referenceId": "DSP-202612-0005"
+      },
+      {
+        "movementNumber": "STK-FUL-202612-9673",
+        "type": "sales_fulfillment",
+        "quantity": -5,
+        "prevOnHand": 60,
+        "newOnHand": 55,
+        "prevReserved": 10,
+        "newReserved": 5,
+        "referenceType": "dispatch_delivery",
+        "referenceId": "ORD-V-A1-9666"
+      },
+      {
+        "movementNumber": "STK-DMG-202612-5709",
+        "type": "damage",
+        "quantity": -1,
+        "prevOnHand": 55,
+        "newOnHand": 54,
+        "prevReserved": 5,
+        "newReserved": 4,
+        "referenceType": "dispatch_delivery_damage",
+        "referenceId": "ORD-V-A1-9666"
+      },
+      {
+        "movementNumber": "STK-RET-202612-4100",
+        "type": "undelivered_return",
+        "quantity": 10,
+        "prevOnHand": 54,
+        "newOnHand": 54,
+        "prevReserved": 4,
+        "newReserved": 4,
+        "referenceType": "dispatch_close",
+        "referenceId": "DSP-202612-0005"
+      }
+    ],
+    "recomputedFromLedger": {
+      "onHand": 0,
+      "reserved": 0,
+      "available": 0,
+      "inTransit": 0,
+      "damaged": 0
+    },
+    "storedBalance": [
+      {
+        "onHandQuantity": 54,
+        "reservedQuantity": 4,
+        "availableQuantity": 50,
+        "stockInTransit": 0,
+        "damagedQuantity": 1
+      }
+    ],
+    "orders": [
+      {
+        "orderNumber": "ORD-V-A1-9666",
+        "orderStatus": "PARTIALLY_FULFILLED",
+        "grandTotal": 2400,
+        "paidAmount": 1000,
+        "paymentStatus": "partially_paid"
+      },
+      {
+        "orderNumber": "ORD-V-A2-9666",
+        "orderStatus": "confirmed",
+        "grandTotal": 1250,
+        "paidAmount": 0,
+        "paymentStatus": "unpaid"
+      },
+      {
+        "orderNumber": "ORD-V-B1-9666",
+        "orderStatus": "confirmed",
+        "grandTotal": 1250,
+        "paidAmount": 0,
+        "paymentStatus": "unpaid"
+      }
+    ],
+    "dispatches": [
+      {
+        "dispatchNumber": "DSP-202612-0005",
+        "status": "PARTIALLY_DELIVERED",
+        "items": [
+          {
+            "orderId": "6b2015278ac74a1a1a035093",
+            "dealershipId": "6b2015278ac74a1a1a035089",
+            "productId": "6b2015278ac74a1a1a03508e",
+            "variantId": "6b2015278ac74a1a1a03508f",
+            "name": "DELIVERY_REMEDIATION_VERIFY_2026_12_14_001 Oil",
+            "sku": "DELIV-V-79430",
+            "orderQuantity": 10,
+            "schemeFreeQuantity": 0,
+            "manualFreeQuantity": 0,
+            "loadedQuantity": 10,
+            "deliveredQuantity": 0,
+            "returnedQuantity": 0,
+            "damagedQuantity": 0,
+            "undeliveredQuantity": 10,
+            "unitPrice": 250
+          }
+        ],
+        "reconciliation": {
+          "totalLoadedQuantity": 10,
+          "totalDeliveredQuantity": 0,
+          "totalReturnedQuantity": 0,
+          "totalDamagedQuantity": 0,
+          "totalUndeliveredQuantity": 10,
+          "isStockBalanced": true,
+          "stockVariance": 0,
+          "totalCashCollected": 1000,
+          "cashDeposited": 900,
+          "cashDifference": -100,
+          "varianceApprovalStatus": "approved",
+          "varianceApprovedBy": "6b2015278ac74a1a1a03508c",
+          "reconciledBy": "6b2015278ac74a1a1a03508c",
+          "reconciledAt": "2026-12-14T16:11:38.221Z",
+          "notes": "Approved 100 variance"
+        }
+      },
+      {
+        "dispatchNumber": "DSP-202612-0004",
+        "status": "PENDING_DISPATCH",
+        "items": [
+          {
+            "orderId": "6b2015278ac74a1a1a035095",
+            "dealershipId": "6b2015278ac74a1a1a03508a",
+            "productId": "6b2015278ac74a1a1a03508e",
+            "variantId": "6b2015278ac74a1a1a03508f",
+            "name": "DELIVERY_REMEDIATION_VERIFY_2026_12_14_001 Oil",
+            "sku": "DELIV-V-79430",
+            "orderQuantity": 5,
+            "schemeFreeQuantity": 0,
+            "manualFreeQuantity": 0,
+            "loadedQuantity": 0,
+            "deliveredQuantity": 0,
+            "returnedQuantity": 0,
+            "damagedQuantity": 0,
+            "undeliveredQuantity": 0,
+            "unitPrice": 250
+          }
+        ]
+      }
+    ],
+    "collections": [
+      {
+        "idempotencyKey": "DELIVERY_REMEDIATION_VERIFY_2026_12_14_001_COL1_4099a765-ce49-4d76-9414-e8e045b0581b",
+        "amount": 600,
+        "status": "verified"
+      },
+      {
+        "idempotencyKey": "DELIVERY_REMEDIATION_VERIFY_2026_12_14_001_COL2_155e2d6f-bfa4-4e1b-a8e1-4b137dd189ef",
+        "amount": 400,
+        "status": "verified"
+      }
+    ],
+    "journalChecks": [
+      {
+        "journalNumber": "JE-202612-0223",
+        "sourceType": "sales_fulfillment",
+        "debitSum": 2075,
+        "creditSum": 2075,
+        "balanced": true
+      },
+      {
+        "journalNumber": "JE-202612-0224",
+        "sourceType": "customer_payment",
+        "debitSum": 600,
+        "creditSum": 600,
+        "balanced": true
+      },
+      {
+        "journalNumber": "JE-202612-0225",
+        "sourceType": "customer_payment",
+        "debitSum": 400,
+        "creditSum": 400,
+        "balanced": true
+      }
+    ]
+  },
+  "partB_liveAudit": {
+    "staleJwtChecks": {
+      "activeListStatus": 200,
+      "staleListAfterSuspendStatus": 403,
+      "staleReconAfterSuspendStatus": 403,
+      "driverCrossReconStatus": 403
+    },
+    "cogsChecks": {
+      "updatedVariantPurchasePrice": 180,
+      "partialDeliveryStatus": 200,
+      "ord1JournalLines": [
+        {
+          "accountCode": "1100",
+          "debit": 600,
+          "credit": 0
+        },
+        {
+          "accountCode": "4010",
+          "debit": 0,
+          "credit": 600
+        },
+        {
+          "accountCode": "5010",
+          "debit": 360,
+          "credit": 0
+        },
+        {
+          "accountCode": "1200",
+          "debit": 0,
+          "credit": 360
+        }
+      ],
+      "missingCostBlockedStatus": 400,
+      "missingCostBlockedMessage": "Cannot post COGS for order SO-AUD-1797267937200-2: missing valid costPrice for item(s) [AUD-1797267937200 (FINAL_AUDIT_VERIFY_2026_12_14 Product)]. Set manual product costPrice before recording delivery."
+    },
+    "cashVarianceChecks": {
+      "closePendingStatus": 200,
+      "varianceApprovalStatusAfterClose": "pending_approval",
+      "driverSelfApproveStatus": 403,
+      "managerApproveStatus": 200,
+      "varianceApprovalStatusAfterApprove": "approved",
+      "varianceApprovedBy": "6b2021e1a99d9b5a0f6bdf1e",
+      "varianceApprovedAt": "2026-12-14T17:05:52.040Z",
+      "varianceApprovalReason": "Verified shortage",
+      "varianceHistoryCount": 2,
+      "overwriteAttemptStatus": 400
+    }
+  }
+}

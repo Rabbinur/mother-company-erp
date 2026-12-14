@@ -27,6 +27,7 @@ export function StopDeliveryModal({
   const [cashCollected, setCashCollected] = useState<number>(0);
   const [failureReason, setFailureReason] = useState("");
   const [notes, setNotes] = useState("");
+  const [deliveryProof, setDeliveryProof] = useState("");
   const [deliveredItems, setDeliveredItems] = useState<any[]>(
     items.map((it) => ({
       variantId: it.variantId,
@@ -76,6 +77,7 @@ export function StopDeliveryModal({
               cashCollected: Number(cashCollected || 0),
               failureReason: failureReason.trim() || undefined,
               notes: notes.trim() || undefined,
+              deliveryProof: deliveryProof.trim() || undefined,
             },
           ],
         },
@@ -233,6 +235,19 @@ export function StopDeliveryModal({
                 placeholder="e.g. Shop closed, partial reject"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-muted-foreground mb-1">
+              Delivery Proof / Signed Reference (optional)
+            </label>
+            <input
+              type="text"
+              value={deliveryProof}
+              onChange={(e) => setDeliveryProof(e.target.value)}
+              className="w-full text-xs rounded-md border border-input bg-background p-2 text-foreground"
+              placeholder="e.g. Signed challan #CH-102 or receiver name"
+            />
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t">

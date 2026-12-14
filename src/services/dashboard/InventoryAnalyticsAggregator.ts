@@ -96,10 +96,18 @@ export class InventoryAnalyticsAggregator {
       .populate("variantId", "sku variantName")
       .lean();
 
-    // Resolve unpopulated products if needed
-    const unpopulatedProdIds = invBalances
-      .filter((ib) => typeof ib.productId !== "object" || !(ib.productId as any)?.name)
-      .map((ib) => String(ib.productId));
+    // Resolve unpopulated products if needed, filtering out null/missing/malformed IDs
+    const unpopulatedProdIds = Array.from(
+      new Set(
+        invBalances
+          .filter((ib) => !ib.productId || typeof ib.productId !== "object" || !(ib.productId as any)?.name)
+          .map((ib) => {
+            const raw = (ib.productId as any)?._id ?? ib.productId;
+            return raw === null || raw === undefined ? "" : String(raw).trim();
+          })
+          .filter((id) => mongoose.Types.ObjectId.isValid(id))
+      )
+    );
 
     let dbProdMap = new Map<string, any>();
     if (unpopulatedProdIds.length > 0) {
@@ -131,7 +139,8 @@ export class InventoryAnalyticsAggregator {
       const dEntry = dshipUnitMap.get(did) || { units: 0, lowStock: 0 };
       dEntry.units += onHand;
 
-      const pIdStr = String((ib.productId as any)?._id || ib.productId);
+      const rawPid = (ib.productId as any)?._id ?? ib.productId;
+      const pIdStr = rawPid ? String(rawPid) : "";
       const isPopulated = Boolean(ib.productId && typeof ib.productId === "object" && (ib.productId as any).name);
       const resolvedProd = isPopulated ? ib.productId : dbProdMap.get(pIdStr);
 

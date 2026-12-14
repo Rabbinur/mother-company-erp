@@ -36,7 +36,13 @@ export function DeliveryHeader({
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          href="/delivery/order-planning"
+          className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-md border border-primary/40 bg-primary/5 hover:bg-primary/10 text-primary transition-colors"
+        >
+          Area Order Planning
+        </Link>
         <Link
           href="/delivery/reconciliation"
           className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-md border border-input bg-background hover:bg-muted text-foreground transition-colors"

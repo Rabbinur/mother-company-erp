@@ -1,6 +1,11 @@
 import { NextRequest } from "next/server";
 import { connectDB } from "@/lib/db/connect";
 import { requireAuth } from "@/lib/auth/session";
+import {
+  authorizeDispatchAccess,
+  DISPATCH_FIELD_ROLES,
+  verifyDeliveryAuthContext,
+} from "@/lib/auth/delivery-auth";
 import { DispatchService } from "@/services/DispatchService";
 import {
   successResponse,
@@ -19,11 +24,17 @@ export async function GET(
   const { id } = await params;
   await connectDB();
 
+  const authError = await authorizeDispatchAccess(user, id, DISPATCH_FIELD_ROLES);
+  if (authError) return authError;
+
+  const ctx = await verifyDeliveryAuthContext(user);
+  if (ctx.error) return ctx.error;
+
   try {
     const dispatch = await DispatchService.getDispatchDetails(id, {
       role: user.role,
       permissions: user.permissions,
-      dealershipId: user.dealershipId || user.activeDealershipId,
+      dealershipId: ctx.dealershipId,
       userId: user.userId,
     });
 

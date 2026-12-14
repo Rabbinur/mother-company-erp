@@ -50,12 +50,13 @@ export async function POST(req: NextRequest) {
       .lean();
 
     const resolvedBusinessId = user.businessId || membership?.businessId;
+    const resolvedDealershipId = membership?.dealershipId || (user as any).dealershipId;
 
     // Sign JWT with business and dealership context
     const token = signToken({
       userId: String(user._id),
       businessId: resolvedBusinessId ? String(resolvedBusinessId) : undefined,
-      dealershipId: membership?.dealershipId ? String(membership.dealershipId) : undefined,
+      dealershipId: resolvedDealershipId ? String(resolvedDealershipId) : undefined,
       email: user.email,
       name: user.name,
       role: user.role,

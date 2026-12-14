@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import Link from "next/link";
 import {
   ShoppingCart,
   Plus,
@@ -216,16 +217,25 @@ export default function OrdersPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => {
-            setShowCreateModal(true);
-            if (lineItems.length === 0) handleAddLineItem();
-          }}
-          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-sky-600 transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          <span>New Sales Order</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/orders/historical-cost-price"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-50 transition-colors"
+          >
+            <ShieldCheck className="h-4 w-4 text-amber-600" />
+            <span>Historical Cost Prices</span>
+          </Link>
+          <button
+            onClick={() => {
+              setShowCreateModal(true);
+              if (lineItems.length === 0) handleAddLineItem();
+            }}
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-sky-600 transition-colors"
+          >
+            <Plus className="h-4 w-4" />
+            <span>New Sales Order</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter Bar */}

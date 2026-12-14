@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import "@/models";
+import { getValidatedMongoUri } from "@/lib/config/env-isolation";
 
 interface MongooseCache {
   conn: typeof mongoose | null;
@@ -21,13 +22,7 @@ if (!global.mongooseCache) {
 }
 
 export async function connectDB(): Promise<typeof mongoose> {
-  const uri = process.env.MONGODB_URI || process.env.MONGODB_URL;
-
-  if (!uri) {
-    throw new Error(
-      "Missing MONGODB_URI or MONGODB_URL in environment configuration."
-    );
-  }
+  const uri = getValidatedMongoUri();
 
   if (cached.conn) {
     return cached.conn;

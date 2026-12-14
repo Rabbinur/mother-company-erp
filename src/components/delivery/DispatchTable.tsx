@@ -10,8 +10,10 @@ export interface DispatchSummary {
   dispatchNumber: string;
   tripDate: string;
   status: string;
+  deliveryArea?: string;
   vehicleNumber?: string;
   deliverymanName?: string;
+  dealershipIds?: Array<{ _id: string; name: string }>;
   warehouseId?: { name: string; code: string };
   orders?: Array<{ orderId: string; status: string }>;
   reconciliation?: { isStockBalanced: boolean; totalCashCollected: number; cashDeposited: number };
@@ -100,7 +102,8 @@ export function DispatchTable({ dispatches, isLoading = false }: DispatchTablePr
             <tr>
               <th className="py-3 px-4">Dispatch #</th>
               <th className="py-3 px-4">Trip Date</th>
-              <th className="py-3 px-4">Vehicle & Driver</th>
+              <th className="py-3 px-4">Area &amp; Dealership</th>
+              <th className="py-3 px-4">Vehicle &amp; Driver</th>
               <th className="py-3 px-4">Warehouse</th>
               <th className="py-3 px-4">Stops</th>
               <th className="py-3 px-4">Status</th>
@@ -117,6 +120,12 @@ export function DispatchTable({ dispatches, isLoading = false }: DispatchTablePr
                 </td>
                 <td className="py-3 px-4 text-muted-foreground">
                   {d.tripDate ? format(new Date(d.tripDate), "MMM dd, yyyy") : "N/A"}
+                </td>
+                <td className="py-3 px-4">
+                  <div className="font-medium text-foreground">{d.deliveryArea || "General"}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {(d.dealershipIds || []).map((dl) => dl.name).join(", ") || "N/A"}
+                  </div>
                 </td>
                 <td className="py-3 px-4">
                   <div className="font-medium text-foreground">

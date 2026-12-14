@@ -9,6 +9,7 @@ export interface IOrderItem {
   customerPriceSnapshot: number; // authoritative price charged to retailer
   retailPriceSnapshot: number; // suggested resale price (MSRP/informational)
   unitPrice?: number; // alias for customerPriceSnapshot
+  costPrice?: number; // authoritative purchase/acquisition cost snapshot at confirmation
   discount: number;
   subtotal: number;
   priceEffectiveDate?: Date;
@@ -68,7 +69,21 @@ export interface IOrder extends Document {
   assignedDeliverymanId?: mongoose.Types.ObjectId;
   deliveryStatus?: "pending" | "out_for_delivery" | "delivered" | "failed";
   deliveryFailureReason?: string;
+  deliveryArea?: string;
   notes?: string;
+  costPriceHistory?: Array<{
+    orderId: mongoose.Types.ObjectId;
+    orderItemId: string;
+    productId: mongoose.Types.ObjectId;
+    variantId: mongoose.Types.ObjectId;
+    sku: string;
+    previousCostPrice?: number;
+    newCostPrice: number;
+    updatedBy: mongoose.Types.ObjectId;
+    updatedAt: Date;
+    reason: string;
+    idempotencyKey?: string;
+  }>;
   createdBy?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -94,6 +109,7 @@ const OrderItemSchema = new Schema<IOrderItem>(
     customerPriceSnapshot: { type: Number, required: true, min: 0 },
     retailPriceSnapshot: { type: Number, required: true, min: 0 },
     unitPrice: { type: Number, min: 0 },
+    costPrice: { type: Number, min: 0 },
     discount: { type: Number, default: 0, min: 0 },
     subtotal: { type: Number, required: true, min: 0 },
     priceEffectiveDate: { type: Date },
@@ -226,7 +242,23 @@ const OrderSchema = new Schema<IOrder>(
       index: true,
     },
     deliveryFailureReason: { type: String, trim: true },
+    deliveryArea: { type: String, trim: true, index: true },
     notes: { type: String, trim: true },
+    costPriceHistory: [
+      {
+        orderId: { type: Schema.Types.ObjectId, ref: "Order", required: true },
+        orderItemId: { type: String, required: true },
+        productId: { type: Schema.Types.ObjectId, ref: "Product", required: true },
+        variantId: { type: Schema.Types.ObjectId, ref: "ProductVariant", required: true },
+        sku: { type: String, required: true },
+        previousCostPrice: { type: Number },
+        newCostPrice: { type: Number, required: true, min: 0 },
+        updatedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+        updatedAt: { type: Date, default: Date.now },
+        reason: { type: String, required: true, trim: true },
+        idempotencyKey: { type: String, trim: true },
+      },
+    ],
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true }
@@ -240,6 +272,8 @@ OrderSchema.index({ businessId: 1, salesmanId: 1, orderDate: -1 });
 OrderSchema.index({ businessId: 1, orderDate: -1 });
 OrderSchema.index({ businessId: 1, fulfilledDate: -1 });
 OrderSchema.index({ orderStatus: 1, createdAt: -1 });
+OrderSchema.index({ businessId: 1, dealershipId: 1, orderStatus: 1, dispatchId: 1, orderDate: -1 });
+OrderSchema.index({ deliveryArea: 1, orderStatus: 1 });
 
 OrderSchema.virtual("totalAmount").get(function (this: IOrder) {
   return this.grandTotal;

@@ -1,0 +1,16 @@
+test_id,category,description,expected,actual,status,evidence
+DEL-UI-01,UI,Open /delivery dashboard,Loads with KPIs and table,Loaded HTTP 200,PASS,screenshots/01_delivery_dashboard.png
+DEL-LC-01,Lifecycle,Create Dispatch Trip via UI,Creates READY_FOR_DISPATCH trip,Created DSP-202612-0001 (6b1f9fe291f26999021e7ecb),PASS,screenshots/03_dispatch_created.png
+DEL-LC-02,Lifecycle,Confirm Vehicle Loading & refresh,Status LOADED persists,LOADED persisted after reload,PASS,screenshots/05_loaded_after_refresh.png
+DEL-LC-03,Lifecycle,Start Trip & refresh,Status IN_TRANSIT persists,IN_TRANSIT persisted after reload,PASS,screenshots/06_in_transit_after_refresh.png
+DEL-RET-01,Inventory/Accounting,Stop 1 Full Delivery (qty 10 cash 2500),Atomic stock -10 and GL journal posted,Failed validation on run 1 still deducted -10 then run 2 deducted -10 again (0 journals),FAIL,screenshots/07_stop1_delivered.png; db_reconciliation_raw.json
+DEL-RET-02,Partial Delivery,Stop 2 Partial (7 deliv 2 ret 1 dmg cash 1500),Partial GL posted and damaged stock tracked,PARTIALLY_FULFILLED & SRT-202612-7682 created; 0 GL journals & damagedQuantity=0,FAIL,screenshots/08_stop2_partial.png; db_reconciliation_raw.json
+DEL-REC-01,Reconciliation,Close trip with -200 cash shortfall,Require explanation/approval and block re-close,Closed with -200 diff; duplicate /close by driver returned 200,FAIL,screenshots/09_reconcile_closed.png; db_reconciliation_raw.json
+DEL-REC-02,UI,Open /delivery/reconciliation sheet,Displays driver daily sheet,Rendered driver sheet,PASS,screenshots/10_daily_reconciliation.png
+DEL-SEC-01,Security,Dealership A admin lists Dealership B dispatches,403 Forbidden,HTTP 200 returned,FAIL,db_reconciliation_raw.json
+DEL-SEC-02,Security,Dealership A admin creates dispatch for Dealership B order,403 Forbidden,HTTP 201 created 6b200cee91f26999021e7edf,FAIL,db_reconciliation_raw.json
+DEL-SEC-03,RBAC,Driver calls /close on closed dispatch,403/409 Rejected,HTTP 200 overwrote reconciledBy,FAIL,db_reconciliation_raw.json
+DEL-CON-01,Concurrency/Edge,Dispatch already-dispatched order ordA1Id,400 Rejected,HTTP 400 returned,PASS,db_reconciliation_raw.json
+DEL-PRF-01,Delivery Proof,GPS / Signature / Photo proof in UI,Capture GPS/signature/photo,Not implemented in StopDeliveryModal,NOT IMPLEMENTED,StopDeliveryModal.tsx
+DEL-RSP-01,Responsive,Desktop 1366x768 & 1920x1080 on 3 delivery routes,0px overflow,0px overflow (6/6),PASS,browser_audit_results.json
+DEL-RSP-02,Responsive,Mobile 390x844 & 360x800 on 3 delivery routes,0px overflow,+143px to +235px overflow (0/6),FAIL,screenshots/11_mobile_360.png; browser_audit_results.json

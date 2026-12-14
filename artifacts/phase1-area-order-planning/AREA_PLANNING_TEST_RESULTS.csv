@@ -1,0 +1,16 @@
+TestID,Category,Scenario,Status,Method,ExitCodeOrHttp,Evidence
+P1-01,Build,npx tsc --noEmit,PASS,Executed,0,Zero TypeScript errors across Mother ERP
+P1-02,Tests,npm test (21 test files / 65 suites),PASS,Executed,0,278/278 tests passed; 0 failed; 0 skipped
+P1-03,Build,npm run build,PASS,Executed,0,94/94 static pages built including /delivery/order-planning and /create-trip
+P1-04,Order Pool,GET /api/v1/delivery/order-planning?deliveryArea=Phulpur,PASS,Live Staging,200,Returned all 3 synthetic Phulpur orders
+P1-05,Area Summary,GET /api/v1/delivery/order-planning/areas,PASS,Live Staging,200,Returned area-wise eligible order counts and totals
+P1-06,Security,Driver POST /api/v1/delivery/dispatches/bulk-create,PASS,Live Staging,403,Blocked delivery_staff from bulk trip creation
+P1-07,Validation,Cross-dealership bulk-create rejected,PASS,Live Staging + Unit,400,Rejected orders from different dealerships
+P1-08,Validation,Mixed-area bulk-create rejected,PASS,Live Staging + Unit,400,Rejected Phulpur + Tarakanda mixed selection
+P1-09,Bulk Create,Atomic bulk trip creation for 3 Phulpur orders,PASS,Live Staging + Unit,201,Created 1 trip linked to 3 orders with READY_FOR_DISPATCH
+P1-10,Idempotency,Replay POST /bulk-create with same idempotencyKey,PASS,Live Staging + Unit,200,Returned same trip ID without duplicating trip or bindings
+P1-11,Validation,Duplicate order assignment rejected,PASS,Live Staging,400,Rejected already-assigned order
+P1-12,Inventory,No premature deduction or inTransit on trip create,PASS,Live Staging,0,onHand=50 reserved=20 inTransit=0 before and after create
+P1-13,Accounting,No premature journals on trip planning/create,PASS,Live Staging,0,0 JournalEntry records created
+P1-14,Cancellation,Cancel unstarted trip restores orders to pool,PASS,Live Staging,200,3/3 orders unbound (dispatchId unset); inventory unchanged
+P1-15,Reassignment,Reassign blocked once trip is LOADED,PASS,Unit Test,0,reassignUnstartedDispatch rejected LOADED trip

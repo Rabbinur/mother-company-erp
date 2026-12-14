@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { connectDB } from "@/lib/db/connect";
 import { requireAuth } from "@/lib/auth/session";
+import { authorizeDispatchAccess, DISPATCH_FIELD_ROLES } from "@/lib/auth/delivery-auth";
 import { DispatchService } from "@/services/DispatchService";
 import {
   successResponse,
@@ -28,6 +29,9 @@ export async function POST(
   }
 
   await connectDB();
+
+  const authError = await authorizeDispatchAccess(user, id, DISPATCH_FIELD_ROLES);
+  if (authError) return authError;
 
   try {
     const dispatch = await DispatchService.recordDeliveries({
