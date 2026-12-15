@@ -1,0 +1,134 @@
+{
+  "tag": "DELIVERY_PWA_BROWSER_E2E_2026_12_15_001",
+  "dispatchNumber": "DSP-BRW-1797350019099",
+  "orderNumber": "SO-BRW-1797350019099",
+  "viewports": {
+    "360": {
+      "/delivery-man/home": {
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "overflow": false,
+        "smallTargets": []
+      },
+      "/delivery-man/trips": {
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "overflow": false,
+        "smallTargets": []
+      },
+      "/delivery-man/trips/6b21628329a841752bd7c825": {
+        "scrollWidth": 360,
+        "innerWidth": 360,
+        "overflow": false,
+        "smallTargets": []
+      }
+    },
+    "375": {
+      "/delivery-man/home": {
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "overflow": false,
+        "smallTargets": []
+      },
+      "/delivery-man/trips": {
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "overflow": false,
+        "smallTargets": []
+      },
+      "/delivery-man/trips/6b21628329a841752bd7c825": {
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "overflow": false,
+        "smallTargets": []
+      }
+    },
+    "390": {
+      "/delivery-man/home": {
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "smallTargets": []
+      },
+      "/delivery-man/trips": {
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "smallTargets": []
+      },
+      "/delivery-man/trips/6b21628329a841752bd7c825": {
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "overflow": false,
+        "smallTargets": []
+      }
+    },
+    "412": {
+      "/delivery-man/home": {
+        "scrollWidth": 412,
+        "innerWidth": 412,
+        "overflow": false,
+        "smallTargets": []
+      },
+      "/delivery-man/trips": {
+        "scrollWidth": 412,
+        "innerWidth": 412,
+        "overflow": false,
+        "smallTargets": []
+      },
+      "/delivery-man/trips/6b21628329a841752bd7c825": {
+        "scrollWidth": 412,
+        "innerWidth": 412,
+        "overflow": false,
+        "smallTargets": []
+      }
+    },
+    "430": {
+      "/delivery-man/home": {
+        "scrollWidth": 430,
+        "innerWidth": 430,
+        "overflow": false,
+        "smallTargets": []
+      },
+      "/delivery-man/trips": {
+        "scrollWidth": 430,
+        "innerWidth": 430,
+        "overflow": false,
+        "smallTargets": []
+      },
+      "/delivery-man/trips/6b21628329a841752bd7c825": {
+        "scrollWidth": 430,
+        "innerWidth": 430,
+        "overflow": false,
+        "smallTargets": []
+      }
+    }
+  },
+  "offlinePersistence": {
+    "loginErrorStateChecked": true,
+    "offlineIndicatorVisible": true,
+    "gpsCaptured": true,
+    "signatureConfirmed": true,
+    "photoSelected": true,
+    "queuedOffline": true,
+    "pendingCountBeforeReload": 4,
+    "pendingCountAfterReload": 4,
+    "pendingCountAfterReopen": 4,
+    "syncedCountAfterSync": 4,
+    "pendingCountAfterSync": 0
+  },
+  "dbVerification": {
+    "dispatchStatus": "DELIVERED",
+    "orderStatus": "CONFIRMED",
+    "orderFulfillment": "fulfilled",
+    "orderPaidAmount": 750,
+    "syncOpsCount": 4,
+    "proofsCount": 3,
+    "movementsCount": 0,
+    "fulfillmentJournalsCount": 0
+  },
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+  ]
+}
