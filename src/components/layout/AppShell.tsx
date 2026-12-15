@@ -14,9 +14,13 @@ export function AppShell({ children }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const isAuthPage = pathname === "/login" || pathname === "/setup";
+  const isAuthPage =
+    pathname === "/login" ||
+    pathname === "/setup" ||
+    pathname === "/delivery-man/login";
+  const isDeliveryManPwa = pathname?.startsWith("/delivery-man") ?? false;
 
-  const { data: meData, isLoading, isError } = useGetMeQuery(undefined, {
+  const { data: meData, isLoading, isError, error: meError } = useGetMeQuery(undefined, {
     skip: isAuthPage,
   });
 
@@ -29,12 +33,21 @@ export function AppShell({ children }: AppShellProps) {
 
   useEffect(() => {
     if (isAuthPage || isLoading) return;
+    const errStatus = (meError as { status?: number | string } | undefined)?.status;
+    if (isDeliveryManPwa) {
+      if (typeof navigator !== "undefined" && !navigator.onLine) return;
+      if (errStatus === "FETCH_ERROR") return;
+      if (errStatus === 401 || errStatus === 403 || (meData && !user)) {
+        router.push("/delivery-man/login");
+      }
+      return;
+    }
     if (isError || (meData && !user)) {
       router.push("/login");
     }
-  }, [isAuthPage, isLoading, isError, meData, user, router]);
+  }, [isAuthPage, isDeliveryManPwa, isLoading, isError, meError, meData, user, router]);
 
-  if (isAuthPage) {
+  if (isAuthPage || isDeliveryManPwa) {
     return <main className="min-h-screen bg-slate-50">{children}</main>;
   }
 

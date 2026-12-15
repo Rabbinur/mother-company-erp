@@ -275,6 +275,50 @@ export default function DispatchWorkbenchPage({
         </div>
       </div>
 
+      {/* Delivery Proofs Captured by Driver */}
+      {Array.isArray(dispatch.proofs) && dispatch.proofs.length > 0 && (
+        <div className="border rounded-xl bg-card overflow-hidden">
+          <div className="p-4 border-b bg-muted/20 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-foreground">
+              Captured Delivery Proofs ({dispatch.proofs.length})
+            </h2>
+            <span className="text-xs text-muted-foreground">GPS, Signature &amp; Photo Evidence</span>
+          </div>
+          <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            {dispatch.proofs.map((p: any) => (
+              <div key={p._id} className="p-3 rounded-lg border bg-muted/10 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono font-bold uppercase text-primary">{p.proofType}</span>
+                  <span className="text-[11px] text-muted-foreground">
+                    {p.capturedAt ? format(new Date(p.capturedAt), "PPp") : ""}
+                  </span>
+                </div>
+                {p.gps && (
+                  <div className="text-muted-foreground font-mono">
+                    {p.gps.quality === "exception"
+                      ? `Exception: ${p.exceptionReason}`
+                      : `${Number(p.gps.latitude).toFixed(5)}, ${Number(p.gps.longitude).toFixed(5)} (±${p.gps.accuracyMeters ?? "?"}m)`}
+                  </div>
+                )}
+                {p.exceptionReason && p.proofType !== "gps" && (
+                  <div className="text-amber-700">Reason: {p.exceptionReason}</div>
+                )}
+                {(p.proofType === "signature" || p.proofType === "photo") && !p.exceptionReason && (
+                  <a
+                    href={`/api/v1/delivery-man/proofs/${p._id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-primary underline font-medium inline-block"
+                  >
+                    View Private Proof Record
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Reconciliation & Variance Approval Panel */}
       {dispatch.reconciliation && (
         <div className="border rounded-xl bg-card overflow-hidden">

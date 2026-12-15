@@ -53,6 +53,16 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/delivery-man/:path*",
+        headers: [
+          ...securityHeaders.filter((h) => h.key !== "Permissions-Policy"),
+          {
+            key: "Permissions-Policy",
+            value: "camera=(self), microphone=(), geolocation=(self), payment=()",
+          },
+        ],
+      },
+      {
         source: "/:path*",
         headers: securityHeaders,
       },

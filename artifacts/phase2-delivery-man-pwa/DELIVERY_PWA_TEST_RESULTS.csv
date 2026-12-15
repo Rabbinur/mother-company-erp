@@ -1,0 +1,16 @@
+TestID,Category,Scenario,Status,Method,ExitCodeOrHttp,Evidence
+P2-01,Build,npx tsc --noEmit,PASS,Executed,0,Zero TypeScript errors across Mother ERP
+P2-02,Tests,npm test (22 test files / 66 suites),PASS,Executed,0,283/283 tests passed; 0 failed; 0 skipped
+P2-03,Build,npm run build,PASS,Executed,0,99/99 static pages built including /delivery-man/* and /api/v1/delivery-man/*
+P2-04,Security,Cross-driver trip & proof access blocked,PASS,Live Staging + Unit,403,Driver B blocked from Driver A trip and private proof
+P2-05,Security,CostPrice/margin omitted from driver APIs,PASS,Live Staging + Unit,0,hasCostLeak=false in trip details response
+P2-06,Security,Suspended driver sync blocked,PASS,Live Staging,403,Inactive driver rejected on /sync/bootstrap
+P2-07,Execution,Start trip with GPS proof,PASS,Live Staging,200,Trip DSP-202612-0011 started with GPS coords
+P2-08,Proof,Signature & photo proof upload + private fetch,PASS,Live Staging + Unit,201 / 200,Validated MIME/size and clientOperationId idempotency
+P2-09,Execution,Full delivery + cash collection (o1),PASS,Live Staging,200,5 units delivered + 750 BDT collected
+P2-10,Execution,Partial delivery + return + damage + cash (o2),PASS,Live Staging,200,3 delivered 1 returned 1 damaged + 400 BDT collected
+P2-11,Offline Sync,Bootstrap + sync push failed stop (o3) + replay,PASS,Live Staging + Unit,200,status=synced on first push and idempotent replay
+P2-12,Offline Sync,Reassigned/cancelled trip conflict detection,PASS,Unit Test,0,pushSyncOperations returned conflict (Needs Review)
+P2-13,Completion,Driver trip completion summary,PASS,Live Staging,200,totalStops=3 totalCashCollected=1150 awaitingManagerReconciliation=true
+P2-14,Accounting,Inventory & Journal reconciliation,PASS,Live Staging,0,onHand=31 reserved=6 avail=25 dmg=1; 2 balanced journals; 0 on failed stop
+P2-15,SSR Guard,proxy.ts redirects /delivery-man/* to /delivery-man/login,PASS,Unit Test,307,Unauthenticated /delivery-man/home -> /delivery-man/login

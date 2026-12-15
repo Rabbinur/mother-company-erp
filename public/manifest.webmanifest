@@ -1,0 +1,18 @@
+{
+  "name": "Mother ERP Delivery Man",
+  "short_name": "Delivery PWA",
+  "description": "Offline-first delivery execution app for Mother Company ERP drivers",
+  "start_url": "/delivery-man/home",
+  "scope": "/delivery-man",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon-delivery.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "tags": [
+    "DELIVERY_PWA_BACKEND_E2E_2026_12_15_001",
+    "DELIVERY_PWA_ONLINE_E2E_2026_12_15_001",
+    "DELIVERY_PWA_OFFLINE_E2E_2026_12_15_001"
+  ],
+  "db": "mother-company-delar-staging",
+  "security": {
+    "drvBCrossTrip403": 403,
+    "mgrDriverOnly403": 403,
+    "hasCostLeak": false,
+    "proofFetchDrvAStatus": 200,
+    "proofFetchDrvB403": 403,
+    "suspendedSync403": 403
+  },
+  "onlineWorkflow": {
+    "drvADashStatus": 200,
+    "drvATripsCount": 1,
+    "startStatus": 200,
+    "proofSigStatus": 201,
+    "proofPhotoStatus": 201,
+    "deliverO1Status": 200,
+    "deliverO2Status": 200
+  },
+  "offlineSync": {
+    "bootstrapStatus": 200,
+    "syncPush1Status": 200,
+    "syncPush1Result": "synced",
+    "syncPushReplayStatus": 200,
+    "syncPushReplayResult": "synced",
+    "completeTripStatus": 200,
+    "completeSummary": {
+      "dispatchId": "6b20d8c89ef789dc65124ed8",
+      "dispatchNumber": "DSP-202612-0011",
+      "status": "PARTIALLY_DELIVERED",
+      "totalStops": 3,
+      "deliveredStops": 1,
+      "partialStops": 1,
+      "failedStops": 1,
+      "totalCashCollected": 1150,
+      "awaitingManagerReconciliation": true
+    }
+  },
+  "inventoryAndAccounting": {
+    "finalBalance": {
+      "onHand": 31,
+      "reserved": 6,
+      "available": 25,
+      "damaged": 1
+    },
+    "journalsCount": 2,
+    "unbalancedCount": 0,
+    "o3HasNoJournal": true
+  }
+}

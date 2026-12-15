@@ -7,6 +7,7 @@ import {
   verifyDeliveryAuthContext,
 } from "@/lib/auth/delivery-auth";
 import { DispatchService } from "@/services/DispatchService";
+import { DeliveryManService } from "@/services/DeliveryManService";
 import {
   successResponse,
   errorResponse,
@@ -40,7 +41,8 @@ export async function GET(
 
     if (!dispatch) return notFoundResponse("Dispatch not found");
 
-    return successResponse(dispatch, "Dispatch details retrieved successfully");
+    const proofs = await DeliveryManService.listDispatchProofsForAdmin(id);
+    return successResponse({ ...dispatch, proofs }, "Dispatch details retrieved successfully");
   } catch (err: any) {
     return errorResponse(err.message || "Failed to fetch dispatch details", 403);
   }

@@ -10,6 +10,14 @@ export interface IDealership extends Document {
   contactEmail?: string;
   address?: string;
   status: "active" | "inactive";
+  deliveryProofPolicy?: {
+    requireGps?: boolean;
+    requireSignature?: boolean;
+    requirePhoto?: boolean;
+    requireAtLeastOne?: boolean;
+    allowGpsException?: boolean;
+    maxGpsAccuracyMeters?: number;
+  };
   isDeleted: boolean;
   deletedAt?: Date;
   deletedBy?: mongoose.Types.ObjectId;
@@ -48,6 +56,14 @@ const DealershipSchema = new Schema<IDealership>(
       enum: ["active", "inactive"],
       default: "active",
       index: true,
+    },
+    deliveryProofPolicy: {
+      requireGps: { type: Boolean, default: false },
+      requireSignature: { type: Boolean, default: false },
+      requirePhoto: { type: Boolean, default: false },
+      requireAtLeastOne: { type: Boolean, default: false },
+      allowGpsException: { type: Boolean, default: true },
+      maxGpsAccuracyMeters: { type: Number, default: 250 },
     },
     isDeleted: { type: Boolean, default: false, index: true },
     deletedAt: { type: Date },

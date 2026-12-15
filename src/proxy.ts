@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth/jwt";
 
 const AUTH_COOKIE_NAME = "mc_erp_token";
-const PUBLIC_PATHS = new Set(["/login", "/setup"]);
+const PUBLIC_PATHS = new Set(["/login", "/setup", "/delivery-man/login"]);
 
 function isPublicAsset(pathname: string): boolean {
   if (
@@ -32,7 +32,8 @@ export function proxy(req: NextRequest) {
   const payload = token ? verifyToken(token) : null;
 
   if (!payload) {
-    const loginUrl = new URL("/login", req.url);
+    const loginPath = pathname.startsWith("/delivery-man") ? "/delivery-man/login" : "/login";
+    const loginUrl = new URL(loginPath, req.url);
     const res = NextResponse.redirect(loginUrl);
     res.headers.set("Cache-Control", "no-store");
     return res;
