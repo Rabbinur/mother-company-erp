@@ -24,17 +24,28 @@ const ProofSchema = z.object({
   capturedAt: z.string().optional(),
 });
 
+const MAX_PROOF_REQUEST_BYTES = 3_500_000;
+
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const auth = await authenticateDriverRequest(req);
+  const auth = await authenticateDriverRequest(req, false, "proof");
   if (auth.error) return auth.error;
+
+  const contentLength = Number(req.headers.get("content-length") || 0);
+  if (contentLength > MAX_PROOF_REQUEST_BYTES) {
+    return errorResponse("Proof payload exceeds maximum request size (3.5 MB)", 413, null, "PAYLOAD_TOO_LARGE");
+  }
 
   const { id: orderId } = await params;
   let body: unknown;
   try {
-    body = await req.json();
+    const rawBody = await req.text();
+    if (Buffer.byteLength(rawBody, "utf8") > MAX_PROOF_REQUEST_BYTES) {
+      return errorResponse("Proof payload exceeds maximum request size (3.5 MB)", 413, null, "PAYLOAD_TOO_LARGE");
+    }
+    body = JSON.parse(rawBody);
   } catch {
     return errorResponse("Invalid JSON payload", 400);
   }

@@ -7,10 +7,28 @@ import { signToken } from "@/lib/auth/jwt";
 import { AUTH_COOKIE_NAME } from "@/lib/auth/session";
 import { AuditService } from "@/services/AuditService";
 import { successResponse, errorResponse } from "@/lib/utils/api-response";
+import {
+  checkRateLimitStatus,
+  consumeRateLimit,
+  extractTrustedClientIp,
+  LOGIN_ACCOUNT_FAIL_POLICY,
+  LOGIN_ACCOUNT_GLOBAL_FAIL_POLICY,
+  LOGIN_IP_POLICY,
+  rateLimitErrorResponse,
+} from "@/lib/security/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
     await connectDB();
+
+    const clientIp = extractTrustedClientIp(req);
+    const ipDecision = await consumeRateLimit(clientIp, LOGIN_IP_POLICY);
+    if (!ipDecision.allowed) {
+      return rateLimitErrorResponse(
+        ipDecision,
+        "Too many login attempts. Please wait and try again."
+      );
+    }
 
     const body = await req.json().catch(() => ({}));
     const { email, password } = body;
@@ -20,9 +38,30 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanEmail = String(email).toLowerCase().trim();
+    const [acctFailStatus, globalAcctFailStatus] = await Promise.all([
+      checkRateLimitStatus(`${cleanEmail}:${clientIp}`, LOGIN_ACCOUNT_FAIL_POLICY),
+      checkRateLimitStatus(cleanEmail, LOGIN_ACCOUNT_GLOBAL_FAIL_POLICY),
+    ]);
+    if (!acctFailStatus.allowed) {
+      return rateLimitErrorResponse(
+        acctFailStatus,
+        "Too many failed login attempts. Please wait and try again."
+      );
+    }
+    if (!globalAcctFailStatus.allowed) {
+      return rateLimitErrorResponse(
+        globalAcctFailStatus,
+        "Too many failed login attempts. Please wait and try again."
+      );
+    }
+
     const user = await User.findOne({ email: cleanEmail });
 
     if (!user) {
+      await Promise.all([
+        consumeRateLimit(`${cleanEmail}:${clientIp}`, LOGIN_ACCOUNT_FAIL_POLICY),
+        consumeRateLimit(cleanEmail, LOGIN_ACCOUNT_GLOBAL_FAIL_POLICY),
+      ]);
       return errorResponse("Invalid email or password", 401);
     }
 
@@ -35,6 +74,10 @@ export async function POST(req: NextRequest) {
 
     const isMatch = await verifyPassword(String(password), user.passwordHash);
     if (!isMatch) {
+      await Promise.all([
+        consumeRateLimit(`${cleanEmail}:${clientIp}`, LOGIN_ACCOUNT_FAIL_POLICY),
+        consumeRateLimit(cleanEmail, LOGIN_ACCOUNT_GLOBAL_FAIL_POLICY),
+      ]);
       return errorResponse("Invalid email or password", 401);
     }
 

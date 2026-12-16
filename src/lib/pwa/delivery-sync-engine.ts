@@ -106,84 +106,117 @@ async function runSynchronizePendingActions(): Promise<SyncCycleResult> {
     return { synced: 0, conflicts: 0, failed: 0, sessionExpired: false };
   }
 
+  const MAX_BATCH_OPS = 50;
+  const MAX_BATCH_BYTES = 3_200_000;
+
+  const serializeOp = (op: QueuedDeliveryOperation) => ({
+    clientOperationId: op.clientOperationId,
+    idempotencyKey: op.idempotencyKey,
+    operationType: op.operationType,
+    dispatchId: op.dispatchId,
+    orderId: op.orderId,
+    payloadVersion: op.payloadVersion,
+    clientCreatedAt: op.clientCreatedAt,
+    payload: op.payload,
+  });
+
+  // Partition actionable operations into safe batches respecting both 50-op and 3.2 MB limits
+  const batches: QueuedDeliveryOperation[][] = [];
+  let currentBatch: QueuedDeliveryOperation[] = [];
+  let currentBytes = 64;
   for (const op of actionable) {
-    await updatePendingActionStatus(op.clientOperationId, "Uploading");
+    const opBytes = JSON.stringify(serializeOp(op)).length + 2;
+    if (
+      currentBatch.length > 0 &&
+      (currentBatch.length >= MAX_BATCH_OPS || currentBytes + opBytes > MAX_BATCH_BYTES)
+    ) {
+      batches.push(currentBatch);
+      currentBatch = [];
+      currentBytes = 64;
+    }
+    currentBatch.push(op);
+    currentBytes += opBytes;
   }
+  if (currentBatch.length > 0) batches.push(currentBatch);
 
   let synced = 0;
   let conflicts = 0;
   let failed = 0;
 
-  try {
-    const res = await fetch("/api/v1/delivery-man/sync/push", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({
-        operations: actionable.map((op) => ({
-          clientOperationId: op.clientOperationId,
-          idempotencyKey: op.idempotencyKey,
-          operationType: op.operationType,
-          dispatchId: op.dispatchId,
-          orderId: op.orderId,
-          payloadVersion: op.payloadVersion,
-          clientCreatedAt: op.clientCreatedAt,
-          payload: op.payload,
-        })),
-      }),
-    });
+  for (const batch of batches) {
+    for (const op of batch) {
+      await updatePendingActionStatus(op.clientOperationId, "Uploading");
+    }
 
-    if (res.status === 401 || res.status === 403) {
-      for (const op of actionable) {
+    try {
+      const res = await fetch("/api/v1/delivery-man/sync/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          operations: batch.map(serializeOp),
+        }),
+      });
+
+      if (res.status === 401 || res.status === 403) {
+        for (const op of batch) {
+          await updatePendingActionStatus(
+            op.clientOperationId,
+            "Failed",
+            "Session expired or driver authorization revoked"
+          );
+        }
+        return {
+          synced,
+          conflicts,
+          failed: failed + batch.length,
+          sessionExpired: true,
+        };
+      }
+
+      const json = await res.json();
+      const results: Array<{
+        clientOperationId: string;
+        status: "synced" | "conflict" | "failed";
+        conflictReason?: string;
+      }> = json?.data?.results || [];
+
+      const byId = new Map(results.map((r) => [r.clientOperationId, r]));
+      for (const op of batch) {
+        const r = byId.get(op.clientOperationId);
+        if (r?.status === "synced") {
+          await updatePendingActionStatus(op.clientOperationId, "Synced");
+          synced += 1;
+        } else if (r?.status === "conflict") {
+          await updatePendingActionStatus(
+            op.clientOperationId,
+            "Needs Review",
+            r.conflictReason || "Server conflict detected"
+          );
+          conflicts += 1;
+        } else {
+          await updatePendingActionStatus(
+            op.clientOperationId,
+            "Failed",
+            r?.conflictReason || json?.message || "Sync failed"
+          );
+          failed += 1;
+        }
+      }
+    } catch (err: any) {
+      for (const op of batch) {
         await updatePendingActionStatus(
           op.clientOperationId,
           "Failed",
-          "Session expired or driver authorization revoked"
+          err?.message || "Network error during sync"
         );
       }
-      return { synced: 0, conflicts: 0, failed: actionable.length, sessionExpired: true };
+      failed += batch.length;
     }
+  }
 
-    const json = await res.json();
-    const results: Array<{
-      clientOperationId: string;
-      status: "synced" | "conflict" | "failed";
-      conflictReason?: string;
-    }> = json?.data?.results || [];
-
-    const byId = new Map(results.map((r) => [r.clientOperationId, r]));
-    for (const op of actionable) {
-      const r = byId.get(op.clientOperationId);
-      if (r?.status === "synced") {
-        await updatePendingActionStatus(op.clientOperationId, "Synced");
-        synced += 1;
-      } else if (r?.status === "conflict") {
-        await updatePendingActionStatus(
-          op.clientOperationId,
-          "Needs Review",
-          r.conflictReason || "Server conflict detected"
-        );
-        conflicts += 1;
-      } else {
-        await updatePendingActionStatus(
-          op.clientOperationId,
-          "Failed",
-          r?.conflictReason || "Sync failed"
-        );
-        failed += 1;
-      }
-    }
-
+  if (synced > 0) {
     await bootstrapOfflineSnapshot().catch(() => {});
-  } catch (err: any) {
-    for (const op of actionable) {
-      await updatePendingActionStatus(
-        op.clientOperationId,
-        "Failed",
-        err?.message || "Network error during sync"
-      );
-    }
-    failed = actionable.length;
   }
 
   return { synced, conflicts, failed, sessionExpired: false };

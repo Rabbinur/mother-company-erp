@@ -4,6 +4,8 @@ const APP_SHELL_URLS = [
   "/delivery-man/home",
   "/delivery-man/trips",
   "/manifest.webmanifest",
+  "/icon-delivery.svg",
+  "/icon-delivery-192.png",
 ];
 
 self.addEventListener("install", (event) => {

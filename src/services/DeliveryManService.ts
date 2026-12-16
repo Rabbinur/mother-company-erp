@@ -11,7 +11,8 @@ import type { TokenPayload } from "@/lib/auth/jwt";
 import { isMotherAdminRole, verifyDeliveryAuthContext } from "@/lib/auth/delivery-auth";
 
 const ALLOWED_IMAGE_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
-const MAX_PROOF_BYTES = 5 * 1024 * 1024; // 5 MB
+// ~2 MB binary (~2.67 MB base64 dataUrl) keeps single proof + batch JSON well under Vercel 4.5 MB ceiling
+export const MAX_PROOF_BYTES = 2_800_000;
 
 export function isDriverRole(role?: string): boolean {
   return role === "delivery_staff" || role === "driver";

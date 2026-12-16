@@ -8,10 +8,17 @@ import {
 import { isDriverRole } from "@/services/DeliveryManService";
 import type { TokenPayload } from "@/lib/auth/jwt";
 import { unauthorizedResponse, forbiddenResponse } from "@/lib/utils/api-response";
+import {
+  consumeRateLimit,
+  DELIVERY_RATE_POLICIES,
+  rateLimitErrorResponse,
+  type DeliveryRateTier,
+} from "@/lib/security/rate-limit";
 
 export async function authenticateDriverRequest(
   req: NextRequest,
-  allowManagers = false
+  allowManagers = false,
+  rateTier: DeliveryRateTier = "read"
 ): Promise<
   | { user: TokenPayload; scopedDealershipId?: string; error?: never }
   | { user?: never; scopedDealershipId?: never; error: NextResponse }
@@ -32,6 +39,17 @@ export async function authenticateDriverRequest(
   await connectDB();
   const ctx = await verifyDeliveryAuthContext(user);
   if (ctx.error) return { error: ctx.error };
+
+  const tenantKey = `${user.businessId || "nobiz"}:${ctx.dealershipId || "mother"}:${user.userId}`;
+  const decision = await consumeRateLimit(tenantKey, DELIVERY_RATE_POLICIES[rateTier]);
+  if (!decision.allowed) {
+    return {
+      error: rateLimitErrorResponse(
+        decision,
+        "Too many delivery requests. Please wait a moment and retry."
+      ),
+    };
+  }
 
   return { user, scopedDealershipId: ctx.dealershipId };
 }

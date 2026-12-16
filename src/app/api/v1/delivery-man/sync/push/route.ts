@@ -30,13 +30,34 @@ const SyncPushSchema = z.object({
     .max(50),
 });
 
+const MAX_SYNC_BATCH_BYTES = 3_800_000; // Safe margin below Vercel 4.5 MB serverless payload limit
+
 export async function POST(req: NextRequest) {
-  const auth = await authenticateDriverRequest(req);
+  const auth = await authenticateDriverRequest(req, false, "sync");
   if (auth.error) return auth.error;
+
+  const contentLength = Number(req.headers.get("content-length") || 0);
+  if (contentLength > MAX_SYNC_BATCH_BYTES) {
+    return errorResponse(
+      "Sync batch payload exceeds maximum safe limit (3.8 MB). Retry in smaller batches.",
+      413,
+      null,
+      "PAYLOAD_TOO_LARGE"
+    );
+  }
 
   let body: unknown;
   try {
-    body = await req.json();
+    const rawBody = await req.text();
+    if (Buffer.byteLength(rawBody, "utf8") > MAX_SYNC_BATCH_BYTES) {
+      return errorResponse(
+        "Sync batch payload exceeds maximum safe limit (3.8 MB). Retry in smaller batches.",
+        413,
+        null,
+        "PAYLOAD_TOO_LARGE"
+      );
+    }
+    body = JSON.parse(rawBody);
   } catch {
     return errorResponse("Invalid JSON payload", 400);
   }

@@ -28,7 +28,7 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const auth = await authenticateDriverRequest(req);
+  const auth = await authenticateDriverRequest(req, false, "write");
   if (auth.error) return auth.error;
 
   const { id: orderId } = await params;
