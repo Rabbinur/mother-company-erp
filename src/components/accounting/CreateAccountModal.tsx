@@ -52,8 +52,8 @@ export function CreateAccountModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-xs p-4">
-      <div className="w-full max-w-md rounded-2xl bg-card border border-border shadow-xl space-y-4 p-5">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80  p-4">
+      <div className="w-full max-w-md rounded-2xl bg-card border border-border shadow-[0_20px_50px_rgba(12,27,51,0.18)] space-y-4 p-5">
         <div className="flex items-center justify-between border-b border-border/40 pb-3">
           <div className="flex items-center gap-2">
             <BookOpen className="h-4 w-4 text-emerald-600" />

@@ -124,7 +124,7 @@ export function DeliveryManShell({ title, children, onSyncComplete }: DeliveryMa
   const conflictCount = pendingOps.filter((o) => o.status === "Needs Review").length;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-24 overflow-x-hidden">
+    <div className="min-h-screen bg-white text-slate-900 pb-24 overflow-x-hidden">
       {/* Sticky Mobile Top Bar */}
       <header className="sticky top-0 z-30 bg-slate-900 text-white px-4 py-3 shadow-sm">
         <div className="max-w-lg mx-auto flex items-center justify-between gap-2">
@@ -209,7 +209,7 @@ export function DeliveryManShell({ title, children, onSyncComplete }: DeliveryMa
 
       {/* Sync Queue Drawer */}
       {showQueueDrawer && (
-        <div className="fixed inset-0 z-40 bg-black/50 flex items-end justify-center">
+        <div className="fixed inset-0 z-40 bg-transparent flex items-end justify-center">
           <div className="bg-white w-full max-w-lg rounded-t-2xl p-4 max-h-[75vh] overflow-y-auto space-y-3">
             <div className="flex items-center justify-between border-b pb-3">
               <div>

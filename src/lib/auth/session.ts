@@ -41,13 +41,14 @@ async function validateSessionWithDatabase(req: NextRequest): Promise<SessionVal
       await connectDB();
     }
     const dbUser = (await User.findById(payload.userId)
-      .select("status isDeleted role customPermissions tokenVersion")
+      .select("status isDeleted role customPermissions tokenVersion businessId")
       .lean()) as {
       status?: string;
       isDeleted?: boolean;
       role?: string;
       customPermissions?: string[];
       tokenVersion?: number;
+      businessId?: unknown;
     } | null;
 
     if (!dbUser || dbUser.isDeleted || dbUser.status !== "active") {
@@ -60,7 +61,10 @@ async function validateSessionWithDatabase(req: NextRequest): Promise<SessionVal
     }
 
     return {
-      user: payload,
+      user: {
+        ...payload,
+        businessId: payload.businessId || (dbUser.businessId ? String(dbUser.businessId) : undefined),
+      },
       liveRole: dbUser.role,
       livePermissions: dbUser.customPermissions,
     };

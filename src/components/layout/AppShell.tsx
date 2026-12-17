@@ -48,12 +48,12 @@ export function AppShell({ children }: AppShellProps) {
   }, [isAuthPage, isDeliveryManPwa, isLoading, isError, meError, meData, user, router]);
 
   if (isAuthPage || isDeliveryManPwa) {
-    return <main className="min-h-screen bg-slate-50">{children}</main>;
+    return <main className="min-h-screen bg-white">{children}</main>;
   }
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+      <div className="flex min-h-screen items-center justify-center bg-white">
         <div className="flex flex-col items-center gap-3">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
           <p className="text-xs font-medium text-slate-500">Loading Mother Company ERP...</p>

@@ -47,4 +47,55 @@ describe("Mother ERP Session Business Context", () => {
       User.findById = origFindById;
     }
   });
+
+  it("backfills businessId from authoritative dbUser when absent in JWT and keeps super_admin undefined", async () => {
+    const origReady = Object.getOwnPropertyDescriptor(mongoose.connection, "readyState");
+    const origFindById = User.findById;
+    Object.defineProperty(mongoose.connection, "readyState", { value: 1, configurable: true });
+
+    let mockDbUser = {
+      _id: new mongoose.Types.ObjectId("507f1f77bcf86cd799439021"),
+      status: "active",
+      isDeleted: false,
+      role: "owner",
+      businessId: new mongoose.Types.ObjectId("507f1f77bcf86cd799439022"),
+      tokenVersion: 1,
+    };
+
+    User.findById = () => ({
+      select: () => ({
+        lean: async () => mockDbUser,
+      }),
+    });
+
+    try {
+      const token = signToken({
+        userId: "507f1f77bcf86cd799439021",
+        email: "owner@erp.local",
+        name: "Owner",
+        role: "owner",
+        tokenVersion: 1,
+      });
+      const req = new NextRequest("http://127.0.0.1:3001/api/v1/dashboard/executive", {
+        headers: { cookie: `mc_erp_token=${token}` },
+      });
+      const ownerSession = await getSessionUser(req);
+      assert.ok(ownerSession);
+      assert.equal(ownerSession.businessId, "507f1f77bcf86cd799439022");
+
+      mockDbUser = {
+        _id: new mongoose.Types.ObjectId("507f1f77bcf86cd799439021"),
+        status: "active",
+        isDeleted: false,
+        role: "super_admin",
+        tokenVersion: 1,
+      };
+      const superSession = await getSessionUser(req);
+      assert.ok(superSession);
+      assert.equal(superSession.businessId, undefined);
+    } finally {
+      if (origReady) Object.defineProperty(mongoose.connection, "readyState", origReady);
+      User.findById = origFindById;
+    }
+  });
 });

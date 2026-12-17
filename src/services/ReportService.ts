@@ -29,60 +29,77 @@ export class ReportService {
    * Calculate live real-database KPIs for the dashboard
    */
   static async getDashboardKPIs(filter?: string): Promise<DashboardKPIs> {
-    const totalProducts = await Product.countDocuments();
-    const activeProducts = await Product.countDocuments({ status: "active" });
-    const totalCustomers = await Customer.countDocuments({ status: "active" });
-    const totalVendors = await Vendor.countDocuments({ status: "active" });
-
-    // Orders stats
-    const orderStats = await Order.aggregate([
-      {
-        $group: {
-          _id: null,
-          totalSales: { $sum: "$grandTotal" },
-          orderCount: { $sum: 1 },
-          pendingCount: {
-            $sum: {
-              $cond: [{ $in: ["$orderStatus", ["draft", "confirmed", "processing"]] }, 1, 0],
+    const [
+      totalProducts,
+      activeProducts,
+      totalCustomers,
+      totalVendors,
+      orderStats,
+      purchaseStats,
+      custReceivables,
+      vendPayables,
+      balances,
+      pl,
+    ] = await Promise.all([
+      Product.countDocuments(),
+      Product.countDocuments({ status: "active" }),
+      Customer.countDocuments({ status: "active" }),
+      Vendor.countDocuments({ status: "active" }),
+      Order.aggregate([
+        {
+          $group: {
+            _id: null,
+            totalSales: { $sum: "$grandTotal" },
+            orderCount: { $sum: 1 },
+            pendingCount: {
+              $sum: {
+                $cond: [{ $in: ["$orderStatus", ["draft", "confirmed", "processing"]] }, 1, 0],
+              },
             },
+            unpaidTotal: { $sum: "$receivableAmount" },
           },
-          unpaidTotal: { $sum: "$receivableAmount" },
         },
-      },
-    ]);
-
-    // Purchase stats
-    const purchaseStats = await Purchase.aggregate([
-      {
-        $group: {
-          _id: null,
-          totalPurchases: { $sum: "$grandTotal" },
+      ]),
+      Purchase.aggregate([
+        {
+          $group: {
+            _id: null,
+            totalPurchases: { $sum: "$grandTotal" },
+          },
         },
-      },
+      ]),
+      Customer.aggregate([
+        { $group: { _id: null, totalReceivables: { $sum: "$currentReceivable" } } },
+      ]),
+      Vendor.aggregate([
+        { $group: { _id: null, totalPayables: { $sum: "$currentPayable" } } },
+      ]),
+      InventoryBalance.find({ onHandQuantity: { $gt: 0 } })
+        .select("variantId onHandQuantity")
+        .lean(),
+      AccountingService.getProfitAndLoss(),
     ]);
 
-    // Receivables from customers
-    const custReceivables = await Customer.aggregate([
-      { $group: { _id: null, totalReceivables: { $sum: "$currentReceivable" } } },
-    ]);
+    const variantIds = Array.from(
+      new Set(balances.map((b) => b.variantId).filter(Boolean).map((id) => String(id)))
+    );
+    const variants =
+      variantIds.length > 0
+        ? ((await ProductVariant.find({ _id: { $in: variantIds } })
+            .select("purchasePrice")
+            .lean()) as Array<{ _id: unknown; purchasePrice?: number }>)
+        : [];
+    const priceByVariantId = new Map(
+      variants.map((v) => [String(v._id), Number(v.purchasePrice) || 0])
+    );
 
-    // Payables to vendors
-    const vendPayables = await Vendor.aggregate([
-      { $group: { _id: null, totalPayables: { $sum: "$currentPayable" } } },
-    ]);
-
-    // Inventory Valuation (sum of onHandQuantity * purchasePrice for each variant)
-    const balances = await InventoryBalance.find({ onHandQuantity: { $gt: 0 } }).lean();
     let totalInventoryValuation = 0;
     for (const b of balances) {
-      const v = await ProductVariant.findById(b.variantId).lean();
-      if (v) {
-        totalInventoryValuation += b.onHandQuantity * v.purchasePrice;
+      const price = priceByVariantId.get(String(b.variantId));
+      if (price !== undefined) {
+        totalInventoryValuation += b.onHandQuantity * price;
       }
     }
-
-    // P&L
-    const pl = await AccountingService.getProfitAndLoss();
 
     return {
       totalProducts,

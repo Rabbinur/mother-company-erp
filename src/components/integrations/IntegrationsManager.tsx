@@ -208,8 +208,8 @@ export function IntegrationsManager() {
 
       {/* Test Modal */}
       {testModalProvider && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-sm rounded-xl border border-slate-800 bg-slate-900 p-5 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4">
+          <div className="w-full max-w-sm rounded-xl border border-slate-800 bg-slate-900 p-5 shadow-[0_20px_50px_rgba(12,27,51,0.18)]">
             <h4 className="font-semibold text-slate-100">
               Test {testModalProvider.toUpperCase()} Dispatch
             </h4>

@@ -69,8 +69,8 @@ export function ProductCreateModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4 ">
+      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_20px_50px_rgba(12,27,51,0.18)]">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <h3 className="text-base font-semibold text-slate-900">Add New Catalog Product</h3>
           <button

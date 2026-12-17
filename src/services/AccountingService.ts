@@ -478,6 +478,8 @@ export class AccountingService {
     return generateReferenceCode("JE", Date.now() % 1000000);
   }
 
+  private static ensuredAccountScopes = new Set<string>();
+
   /**
    * Initialize standard Chart of Accounts for business and dealerships
    */
@@ -489,30 +491,68 @@ export class AccountingService {
 
     const bId = businessId ? new mongoose.Types.ObjectId(String(businessId)) : undefined;
     const dId = dealershipId ? new mongoose.Types.ObjectId(String(dealershipId)) : undefined;
+    const scopeKey = `${bId ? String(bId) : "global"}:${dId ? String(dId) : "global"}`;
+    if (this.ensuredAccountScopes.has(scopeKey)) return;
 
-    for (const def of DEFAULT_ACCOUNTS) {
-      // Shared accounts (Cash 1010 and Bank 1020) are business-level if dealershipId is not specified
-      const isSharedTreasury = def.code === "1010" || def.code === "1020";
-      const targetDealershipId = isSharedTreasury ? undefined : dId;
+    if (typeof Account.find === "function") {
+      const codes = DEFAULT_ACCOUNTS.map((d) => d.code);
+      const baseQuery: Record<string, any> = { code: { $in: codes } };
+      if (bId) baseQuery.businessId = bId;
+      const existingDocs = (await Account.find(baseQuery)
+        .select("code dealershipId")
+        .lean()) as Array<{ code: string; dealershipId?: unknown }>;
 
-      const query: Record<string, any> = { code: def.code };
-      if (bId) query.businessId = bId;
-      if (targetDealershipId) query.dealershipId = targetDealershipId;
-      else if (bId) query.dealershipId = { $in: [null, undefined] };
+      const existingKeys = new Set(
+        existingDocs.map(
+          (doc) => `${doc.code}:${doc.dealershipId ? String(doc.dealershipId) : "shared"}`
+        )
+      );
 
-      const exists = await Account.findOne(query);
-      if (!exists) {
-        await Account.create({
-          ...def,
-          businessId: bId,
-          dealershipId: targetDealershipId,
-          isSharedTreasury,
-          balance: 0,
-          currency: "BDT",
-          status: "active",
-        });
+      for (const def of DEFAULT_ACCOUNTS) {
+        const isSharedTreasury = def.code === "1010" || def.code === "1020";
+        const targetDealershipId = isSharedTreasury ? undefined : dId;
+        const key = `${def.code}:${targetDealershipId ? String(targetDealershipId) : "shared"}`;
+        if (!existingKeys.has(key)) {
+          await Account.create({
+            ...def,
+            businessId: bId,
+            dealershipId: targetDealershipId,
+            isSharedTreasury,
+            balance: 0,
+            currency: "BDT",
+            status: "active",
+          });
+        }
+      }
+    } else {
+      for (const def of DEFAULT_ACCOUNTS) {
+        const isSharedTreasury = def.code === "1010" || def.code === "1020";
+        const targetDealershipId = isSharedTreasury ? undefined : dId;
+
+        const query: Record<string, any> = { code: def.code };
+        if (bId) query.businessId = bId;
+        if (targetDealershipId) query.dealershipId = targetDealershipId;
+        else if (bId) query.dealershipId = { $in: [null, undefined] };
+
+        const exists = await Account.findOne(query);
+        if (!exists) {
+          await Account.create({
+            ...def,
+            businessId: bId,
+            dealershipId: targetDealershipId,
+            isSharedTreasury,
+            balance: 0,
+            currency: "BDT",
+            status: "active",
+          });
+        }
       }
     }
+
+    if (this.ensuredAccountScopes.size > 500) {
+      this.ensuredAccountScopes.clear();
+    }
+    this.ensuredAccountScopes.add(scopeKey);
   }
 
   /**
@@ -1694,8 +1734,10 @@ export class AccountingService {
       totalTreasury: number;
     };
   }> {
-    const tb = await this.getTrialBalance(params);
-    const pnl = await this.getProfitAndLoss(params);
+    const [tb, pnl] = await Promise.all([
+      this.getTrialBalance(params),
+      this.getProfitAndLoss(params),
+    ]);
 
     const assets: Array<{ code: string; name: string; amount: number }> = [];
     let totalAssets = 0;

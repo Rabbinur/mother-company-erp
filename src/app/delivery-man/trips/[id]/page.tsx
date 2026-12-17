@@ -502,7 +502,7 @@ export default function DeliveryManTripDetailPage({
 
       {/* Stop Execution Modal */}
       {activeStop && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center">
+        <div className="fixed inset-0 z-50 bg-transparent flex items-end sm:items-center justify-center">
           <div className="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col">
             <div className="p-4 border-b flex items-center justify-between">
               <div>

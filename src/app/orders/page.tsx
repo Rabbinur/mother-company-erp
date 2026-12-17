@@ -391,8 +391,8 @@ export default function OrdersPage() {
 
       {/* Create Order Modal */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4 ">
+          <div className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_20px_50px_rgba(12,27,51,0.18)]">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-semibold text-slate-900">
                 New Sales Order & Atomic Stock Reservation
@@ -531,8 +531,8 @@ export default function OrdersPage() {
 
       {/* Invoice Preview & Print Modal */}
       {printOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-2xl rounded-2xl bg-white p-8 shadow-2xl border border-slate-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4 ">
+          <div className="w-full max-w-2xl rounded-2xl bg-white p-8 shadow-[0_20px_50px_rgba(12,27,51,0.18)] border border-slate-200">
             {/* Header / Brand */}
             <div className="flex items-start justify-between border-b border-slate-200 pb-6">
               <div>

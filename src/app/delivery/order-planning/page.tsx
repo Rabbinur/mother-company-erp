@@ -624,8 +624,8 @@ export default function OrderPlanningPage() {
 
       {/* Assign Delivery Area Modal */}
       {areaModalOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-background border rounded-xl shadow-xl w-full max-w-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4">
+          <div className="bg-background border rounded-xl shadow-[0_20px_50px_rgba(12,27,51,0.18)] w-full max-w-md">
             <div className="p-4 border-b flex items-center justify-between">
               <h2 className="text-sm font-semibold">Assign Delivery Area — {areaModalOrder.orderNumber}</h2>
               <button

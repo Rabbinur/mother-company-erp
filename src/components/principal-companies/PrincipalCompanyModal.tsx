@@ -94,8 +94,8 @@ export function PrincipalCompanyModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl dark:bg-slate-900">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4">
+      <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-[0_20px_50px_rgba(12,27,51,0.18)] dark:bg-slate-900">
         <div className="flex items-center justify-between border-b pb-3 dark:border-slate-800">
           <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
             {isEditing ? "Edit Principal Company" : "Add Principal Company"}

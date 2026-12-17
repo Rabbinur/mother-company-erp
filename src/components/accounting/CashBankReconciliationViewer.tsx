@@ -290,8 +290,8 @@ export function CashBankReconciliationViewer({
 
       {/* 4. Verification / Reconciliation Modal */}
       {selectedAccount && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4">
+          <div className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-[0_20px_50px_rgba(12,27,51,0.18)] space-y-4">
             <div className="border-b border-border/30 pb-3">
               <h3 className="font-bold text-foreground text-sm">
                 Record Bank / Cash Reconciliation

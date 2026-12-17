@@ -91,8 +91,8 @@ export function StopDeliveryModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-      <div className="bg-background border border-border rounded-xl shadow-xl w-full max-w-xl max-h-[90vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4">
+      <div className="bg-background border border-border rounded-xl shadow-[0_20px_50px_rgba(12,27,51,0.18)] w-full max-w-xl max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between p-4 border-b">
           <div>
             <h2 className="text-base font-semibold text-foreground">Record Retailer Delivery</h2>

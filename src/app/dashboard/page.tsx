@@ -23,6 +23,7 @@ import {
   FinancialAnalyticsSection,
   InventoryAnalyticsSection,
 } from"@/components/dashboard";
+import { useGetMeQuery } from"@/redux/services/authApi";
 import { useGetDealershipsQuery } from"@/redux/services/customerApi";
 import { useGetDashboardExecutiveQuery } from"@/redux/services/operationsApi";
 
@@ -32,7 +33,16 @@ export default function ExecutiveDashboardPage() {
     preset:"last_30_days",
   });
 
-  const { data: dealershipRes } = useGetDealershipsQuery();
+  const { data: meRes, isLoading: meLoading } = useGetMeQuery();
+  const meRaw = meRes?.data as { user?: { role?: string; businessId?: string }; role?: string; businessId?: string } | undefined;
+  const currentUser = meRaw?.user || meRaw;
+  const missingSuperAdminBusiness =
+    !meLoading && currentUser?.role === "super_admin" && !currentUser?.businessId;
+  const shouldFetchBusinessData = !meLoading && !missingSuperAdminBusiness;
+
+  const { data: dealershipRes } = useGetDealershipsQuery(undefined, {
+    skip: !shouldFetchBusinessData,
+  });
   const dealerships = useMemo(
     () => (Array.isArray(dealershipRes?.data) ? (dealershipRes.data as DealershipOption[]) : []),
     [dealershipRes]
@@ -57,11 +67,15 @@ export default function ExecutiveDashboardPage() {
     isError,
     error: rtkError,
     refetch: fetchDashboardData,
-  } = useGetDashboardExecutiveQuery(queryParams);
+  } = useGetDashboardExecutiveQuery(queryParams, {
+    skip: !shouldFetchBusinessData,
+  });
 
   const data = (dashRes?.success ? (dashRes.data as ExecutiveDashboardData) : null);
-  const loading = isLoading || isFetching;
-  const error = isError
+  const loading = meLoading || isLoading || isFetching;
+  const error = missingSuperAdminBusiness
+    ? "This Super Admin account has no linked business organization in the active database. Sign in as a Business Owner/Manager or seed a Business to view dealership analytics."
+    : isError
     ? (rtkError as { data?: { message?: string } })?.data?.message ||
 "Failed to load executive analytics"
     : dashRes && !dashRes.success

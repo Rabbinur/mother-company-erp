@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db/connect";
 import { User } from "@/models/User";
+import { Business } from "@/models/Business";
 import { DealershipMembership } from "@/models/DealershipMembership";
 import { verifyPassword } from "@/lib/auth/password";
 import { signToken } from "@/lib/auth/jwt";
@@ -92,7 +93,19 @@ export async function POST(req: NextRequest) {
       .select("dealershipId businessId")
       .lean();
 
-    const resolvedBusinessId = user.businessId || membership?.businessId;
+    let resolvedBusinessId = user.businessId || membership?.businessId;
+    if (!resolvedBusinessId && user.role === "owner") {
+      const ownedBusiness = await Business.findOne({
+        ownerId: user._id,
+        status: "active",
+        isDeleted: false,
+      })
+        .select("_id")
+        .lean();
+      if (ownedBusiness?._id) {
+        resolvedBusinessId = ownedBusiness._id;
+      }
+    }
     const resolvedDealershipId = membership?.dealershipId || (user as any).dealershipId;
 
     // Sign JWT with business and dealership context
@@ -124,6 +137,8 @@ export async function POST(req: NextRequest) {
         token,
         user: {
           id: user._id,
+          businessId: resolvedBusinessId ? String(resolvedBusinessId) : undefined,
+          dealershipId: resolvedDealershipId ? String(resolvedDealershipId) : undefined,
           name: user.name,
           email: user.email,
           role: user.role,

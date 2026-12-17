@@ -89,7 +89,7 @@ export function Sidebar({
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 z-20 bg-black/50 md:hidden"
+          className="fixed inset-0 z-20 bg-transparent md:hidden"
           onClick={onClose}
           aria-hidden="true"
         />

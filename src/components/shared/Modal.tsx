@@ -58,13 +58,13 @@ export const Modal: React.FC<ModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity animate-fade-in"
+        className="fixed inset-0 bg-transparent transition-opacity animate-fade-in"
         onClick={() => !loading && onClose()}
       />
 
       {/* Modal Card */}
       <div
-        className={`relative w-full ${SIZE_STYLES[size]} z-10 my-8 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl transition-colors animate-scale-in flex flex-col max-h-[90vh]`}
+        className={`relative w-full ${SIZE_STYLES[size]} z-10 my-8 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_20px_50px_rgba(12,27,51,0.18)] transition-colors animate-scale-in flex flex-col max-h-[90vh]`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

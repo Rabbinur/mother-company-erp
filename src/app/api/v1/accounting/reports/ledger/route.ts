@@ -23,6 +23,10 @@ export async function GET(req: NextRequest) {
     const searchParams = req.nextUrl.searchParams;
     const accountId = searchParams.get("accountId") || undefined;
     const accountCode = searchParams.get("accountCode") || undefined;
+    if (!accountId && !accountCode) {
+      return errorResponse("accountId or accountCode is required", 400);
+    }
+
     const businessId = searchParams.get("businessId") || user.businessId;
     const dealershipId = searchParams.get("dealershipId") || undefined;
     const startDateStr = searchParams.get("startDate");
@@ -40,6 +44,9 @@ export async function GET(req: NextRequest) {
     return successResponse(report, "General Ledger statement retrieved");
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Failed to generate General Ledger statement";
+    if (msg.includes("Account not found")) {
+      return errorResponse(msg, 404);
+    }
     return errorResponse(msg, 500);
   }
 }

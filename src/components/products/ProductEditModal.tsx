@@ -72,8 +72,8 @@ export function ProductEditModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl border border-slate-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4 ">
+      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-[0_20px_50px_rgba(12,27,51,0.18)] border border-slate-100">
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2">
             <Pencil className="h-4 w-4 text-primary" />

@@ -91,7 +91,7 @@ export function FieldSalesCustomerProfile({ customerId, dealershipId }: { custom
           </div>
           <button
             onClick={() => setShowCollectModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-semibold text-white shadow-lg transition"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-semibold text-white shadow-[0_20px_50px_rgba(12,27,51,0.18)] transition"
           >
             <PlusCircle className="h-4 w-4" /> Record Cash
           </button>
@@ -233,7 +233,7 @@ export function FieldSalesCustomerProfile({ customerId, dealershipId }: { custom
 
       {/* Record Cash Collection Modal */}
       {showCollectModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4">
           <div className="w-full max-w-md rounded-xl border border-slate-800 bg-slate-900 p-6 space-y-4">
             <h3 className="text-base font-bold text-slate-100">Record Physical Cash Collection</h3>
             <p className="text-xs text-slate-400">Note: New cash collections remain pending until verified by a manager or accountant.</p>

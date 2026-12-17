@@ -70,8 +70,8 @@ export function CreateSalesReturnModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-xl border border-border/50 bg-card p-6 shadow-xl text-card-foreground">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-transparent p-4 ">
+      <div className="w-full max-w-lg rounded-xl border border-border/50 bg-card p-6 shadow-[0_20px_50px_rgba(12,27,51,0.18)] text-card-foreground">
         <div className="flex items-center justify-between border-b border-border/40 pb-4 mb-4">
           <div className="flex items-center gap-2">
             <div className="p-2 rounded-lg bg-primary/10 text-primary">

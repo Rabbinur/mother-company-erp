@@ -1,50 +1,51 @@
 @import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-background: #f8fafc;
-  --color-foreground: #0f172a;
+  --color-background: #ffffff;
+  --color-foreground: #0C1B33;
   
   --color-card: #ffffff;
-  --color-card-foreground: #0f172a;
+  --color-card-foreground: #0C1B33;
   
   --color-popover: #ffffff;
-  --color-popover-foreground: #0f172a;
+  --color-popover-foreground: #0C1B33;
 
-  --color-primary: #0284c7;
+  --color-primary: #0C1B33;
   --color-primary-foreground: #ffffff;
 
-  --color-secondary: #f1f5f9;
-  --color-secondary-foreground: #1e293b;
+  --color-secondary: #E8F0F7;
+  --color-secondary-foreground: #0C1B33;
 
-  --color-muted: #f1f5f9;
-  --color-muted-foreground: #64748b;
+  --color-muted: #E8F0F7;
+  --color-muted-foreground: #475569;
 
-  --color-accent: #f8fafc;
-  --color-accent-foreground: #0f172a;
+  --color-accent: #E4FF3A;
+  --color-accent-foreground: #0C1B33;
 
   --color-destructive: #ef4444;
   --color-destructive-foreground: #ffffff;
 
-  --color-border: #e2e8f0;
+  --color-border: #E8F0F7;
   --color-input: #ffffff;
-  --color-ring: #0284c7;
+  --color-ring: #0C1B33;
 
-  /* Sidebar Enterprise Palette */
-  --color-sidebar: #0f172a;
-  --color-sidebar-foreground: #f8fafc;
-  --color-sidebar-primary: #0284c7;
-  --color-sidebar-primary-foreground: #ffffff;
-  --color-sidebar-accent: #1e293b;
-  --color-sidebar-accent-foreground: #38bdf8;
-  --color-sidebar-border: #1e293b;
-  --color-sidebar-ring: #38bdf8;
+  /* Sidebar Enterprise Palette (Navy + Ice + Neon Yellow) */
+  --color-sidebar: #0C1B33;
+  --color-sidebar-foreground: #E8F0F7;
+  --color-sidebar-primary: #E4FF3A;
+  --color-sidebar-primary-foreground: #0C1B33;
+  --color-sidebar-accent: #16294a;
+  --color-sidebar-accent-foreground: #E4FF3A;
+  --color-sidebar-border: #1b3157;
+  --color-sidebar-ring: #E4FF3A;
 
   /* Charts */
-  --color-chart-1: #0284c7;
+  --color-chart-1: #0C1B33;
   --color-chart-2: #10b981;
-  --color-chart-3: #f59e0b;
-  --color-chart-4: #6366f1;
-  --color-chart-5: #ec4899;
+  --color-chart-3: #E4FF3A;
+  --color-chart-4: #64748b;
+  --color-chart-5: #0284c7;
 }
 
 @layer base {
@@ -54,6 +55,7 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    color-scheme: light;
     font-feature-settings: "rlig" 1, "calt" 1;
     -webkit-font-smoothing: antialiased;
   }
