@@ -4,7 +4,7 @@ import type { TokenPayload } from "./jwt";
 import { Dispatch } from "@/models/Dispatch";
 import { User } from "@/models/User";
 import { DealershipMembership } from "@/models/DealershipMembership";
-import { errorResponse, forbiddenResponse, notFoundResponse } from "@/lib/utils/api-response";
+import { errorResponse, forbiddenResponse, notFoundResponse, unauthorizedResponse } from "@/lib/utils/api-response";
 
 export const MOTHER_ADMIN_ROLES = ["super_admin", "owner", "admin", "mother_admin"];
 
@@ -59,11 +59,26 @@ export async function verifyDeliveryAuthContext(user: TokenPayload): Promise<{
 
   const userObjId = new mongoose.Types.ObjectId(user.userId);
   const dbUser = (await User.findById(userObjId)
-    .select("status isDeleted dealershipId role")
-    .lean()) as { status?: string; isDeleted?: boolean; dealershipId?: mongoose.Types.ObjectId; role?: string } | null;
+    .select("status isDeleted dealershipId role tokenVersion")
+    .lean()) as {
+    status?: string;
+    isDeleted?: boolean;
+    dealershipId?: mongoose.Types.ObjectId;
+    role?: string;
+    tokenVersion?: number;
+  } | null;
 
   if (!dbUser || dbUser.isDeleted || dbUser.status !== "active") {
     return { error: forbiddenResponse("User account is inactive or removed") };
+  }
+
+  const dbTokenVersion = typeof dbUser.tokenVersion === "number" ? dbUser.tokenVersion : 0;
+  if (
+    typeof user.tokenVersion !== "number" ||
+    !Number.isFinite(user.tokenVersion) ||
+    user.tokenVersion !== dbTokenVersion
+  ) {
+    return { error: unauthorizedResponse("Session has been revoked. Please sign in again.") };
   }
 
   if (isMotherAdminRole(user.role)) {

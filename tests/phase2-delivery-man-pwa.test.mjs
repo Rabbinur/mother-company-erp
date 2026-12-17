@@ -409,14 +409,44 @@ describe("Phase 2 - Delivery Man Mobile PWA Backend, Proof & Offline Sync", () =
       );
 
       // 7. Route returns 403 for cross-dealership dealership_admin (never trusts client query param)
-      const token = signToken(otherDlrMgr);
-      const req = {
-        url: `http://localhost:3000/api/v1/delivery-man/proofs/${proofId}?dealershipId=${dId}`,
-        headers: new Headers({ authorization: `Bearer ${token}` }),
-        cookies: { get: () => undefined },
-      };
-      const routeRes = await getProofRoute(req, { params: Promise.resolve({ id: String(proofId) }) });
-      assert.equal(routeRes.status, 403);
+      const { User } = await import("../src/models/User.ts");
+      const { DealershipMembership } = await import("../src/models/DealershipMembership.ts");
+      const origReady = Object.getOwnPropertyDescriptor(mongoose.connection, "readyState");
+      const origUserFindById = User.findById;
+      const origMemFind = DealershipMembership.find;
+      Object.defineProperty(mongoose.connection, "readyState", { value: 1, configurable: true });
+      User.findById = () => ({
+        select: () => ({
+          lean: async () => ({
+            _id: new mongoose.Types.ObjectId(otherDlrMgr.userId),
+            status: "active",
+            isDeleted: false,
+            dealershipId: otherDlr,
+            role: "dealership_admin",
+            tokenVersion: 1,
+          }),
+        }),
+      });
+      DealershipMembership.find = () => ({
+        select: () => ({
+          lean: async () => [{ dealershipId: otherDlr, status: "active" }],
+        }),
+      });
+
+      try {
+        const token = signToken({ ...otherDlrMgr, tokenVersion: 1 });
+        const req = {
+          url: `http://localhost:3000/api/v1/delivery-man/proofs/${proofId}?dealershipId=${dId}`,
+          headers: new Headers({ authorization: `Bearer ${token}` }),
+          cookies: { get: () => undefined },
+        };
+        const routeRes = await getProofRoute(req, { params: Promise.resolve({ id: String(proofId) }) });
+        assert.equal(routeRes.status, 403);
+      } finally {
+        if (origReady) Object.defineProperty(mongoose.connection, "readyState", origReady);
+        User.findById = origUserFindById;
+        DealershipMembership.find = origMemFind;
+      }
     } finally {
       DeliveryProof.findById = origFindById;
     }

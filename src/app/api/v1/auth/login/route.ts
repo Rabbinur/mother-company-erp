@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
       email: user.email,
       name: user.name,
       role: user.role,
-      tokenVersion: user.tokenVersion,
+      tokenVersion: typeof user.tokenVersion === "number" ? user.tokenVersion : 0,
       permissions: user.customPermissions,
     });
 

@@ -316,6 +316,7 @@ describe("Pre-Production Rate Limiting Security", () => {
         role: "delivery_staff",
         email: "drv@test.local",
         name: "Drv",
+        tokenVersion: 1,
       });
 
       // Mock verifyDeliveryAuthContext DB calls via DealershipMembership? Use readyState=0? No, mock User + DealershipMembership:
@@ -323,7 +324,7 @@ describe("Pre-Production Rate Limiting Security", () => {
       const origMemFind = DealershipMembership.find;
       User.findById = () => ({
         select: () => ({
-          lean: async () => ({ _id: drvId, status: "active", isDeleted: false, dealershipId: dlrId, role: "delivery_staff" }),
+          lean: async () => ({ _id: drvId, status: "active", isDeleted: false, dealershipId: dlrId, role: "delivery_staff", tokenVersion: 1 }),
         }),
       });
       DealershipMembership.find = () => ({
@@ -361,6 +362,41 @@ describe("Pre-Production Rate Limiting Security", () => {
     } finally {
       User.findById = origUserFindById;
       mock.restore();
+    }
+  });
+
+  test("rejects Bearer tokens whose tokenVersion was revoked by logout", async () => {
+    const { verifyDeliveryAuthContext } = await import("../src/lib/auth/delivery-auth.ts");
+    const origReady = Object.getOwnPropertyDescriptor(mongoose.connection, "readyState");
+    const origUserFindById = User.findById;
+    Object.defineProperty(mongoose.connection, "readyState", { value: 1, configurable: true });
+
+    const uId = new mongoose.Types.ObjectId();
+    User.findById = () => ({
+      select: () => ({
+        lean: async () => ({
+          _id: uId,
+          status: "active",
+          isDeleted: false,
+          role: "delivery_staff",
+          tokenVersion: 2,
+        }),
+      }),
+    });
+
+    try {
+      const res = await verifyDeliveryAuthContext({
+        userId: String(uId),
+        email: "drv@test.local",
+        name: "Drv",
+        role: "delivery_staff",
+        tokenVersion: 1,
+      });
+      assert.ok(res.error);
+      assert.equal(res.error.status, 401);
+    } finally {
+      if (origReady) Object.defineProperty(mongoose.connection, "readyState", origReady);
+      User.findById = origUserFindById;
     }
   });
 });
