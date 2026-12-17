@@ -162,12 +162,20 @@ export const customerApi = baseApi.injectEndpoints({
       providesTags: ["Business"],
     }),
     updateBusiness: builder.mutation<ApiEnvelope<unknown>, Record<string, unknown>>({
-      query: (body) => ({
-        url: "/business",
+      query: ({ businessId, ...body }) => ({
+        url: businessId ? `/business?businessId=${encodeURIComponent(String(businessId))}` : "/business",
         method: "PUT",
         body,
       }),
       invalidatesTags: ["Business"],
+    }),
+    createBusiness: builder.mutation<ApiEnvelope<unknown>, Record<string, unknown>>({
+      query: (body) => ({
+        url: "/business",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Business", "Auth"],
     }),
     getUsers: builder.query<ApiEnvelope<unknown[]>, { search?: string } | void>({
       query: (params) =>
@@ -235,6 +243,7 @@ export const {
   useDeletePrincipalCompanyMutation,
   useGetBusinessQuery,
   useUpdateBusinessMutation,
+  useCreateBusinessMutation,
   useGetUsersQuery,
   useCreateUserMutation,
   useUpdateUserMutation,

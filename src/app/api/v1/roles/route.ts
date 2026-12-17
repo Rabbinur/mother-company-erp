@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { connectDB } from "@/lib/db/connect";
 import { Role } from "@/models/Role";
 import { requirePermission } from "@/lib/auth/session";
-import { PERMISSIONS, ALL_PERMISSIONS } from "@/lib/auth/permissions";
+import { PERMISSIONS, ALL_PERMISSIONS, DEFAULT_ROLE_PERMISSIONS } from "@/lib/auth/permissions";
 import {
   successResponse,
   errorResponse,
@@ -16,7 +16,34 @@ export async function GET(req: NextRequest) {
   if (!authorized) return forbiddenResponse();
 
   await connectDB();
-  const roles = await Role.find().sort({ isSystem: -1, name: 1 }).lean();
+  let roles = await Role.find().sort({ isSystem: -1, name: 1 }).lean();
+
+  const existingCodes = new Set(roles.map((r) => r.code));
+  const missingEntries = Object.entries(DEFAULT_ROLE_PERMISSIONS).filter(
+    ([code]) => !existingCodes.has(code)
+  );
+  if (missingEntries.length > 0) {
+    await Promise.all(
+      missingEntries.map(([code, permissions]) =>
+        Role.updateOne(
+          { code },
+          {
+            $setOnInsert: {
+              name: code
+                .split("_")
+                .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+                .join(" "),
+              code,
+              permissions,
+              isSystem: true,
+            },
+          },
+          { upsert: true }
+        )
+      )
+    );
+    roles = await Role.find().sort({ isSystem: -1, name: 1 }).lean();
+  }
 
   return successResponse({
     roles,

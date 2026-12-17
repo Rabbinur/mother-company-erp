@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { connectDB } from "@/lib/db/connect";
 import { User } from "@/models/User";
+import { Business } from "@/models/Business";
 import { requirePermission } from "@/lib/auth/session";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { hashPassword } from "@/lib/auth/password";
@@ -73,11 +74,23 @@ export async function POST(req: NextRequest) {
     }
 
     const passwordHash = await hashPassword(password);
+    let resolvedBusinessId = body.businessId || user.businessId;
+    if (!resolvedBusinessId && role !== "super_admin") {
+      const defaultBiz = await Business.findOne({ isDeleted: false, status: "active" })
+        .sort({ createdAt: 1 })
+        .select("_id")
+        .lean();
+      if (defaultBiz?._id) {
+        resolvedBusinessId = String(defaultBiz._id);
+      }
+    }
+
     const newUser = await User.create({
       name,
       email: cleanEmail,
       passwordHash,
       role,
+      businessId: resolvedBusinessId || undefined,
       customPermissions: customPermissions || [],
       phone,
       status: "active",
