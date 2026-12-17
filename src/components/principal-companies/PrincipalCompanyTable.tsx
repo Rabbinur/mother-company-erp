@@ -11,15 +11,19 @@ export interface PrincipalCompany {
   code: string;
   status: "active" | "inactive";
   contactPerson?: string;
+  phone?: string;
+  email?: string;
   contactPhone?: string;
   contactEmail?: string;
-  address?: {
-    street?: string;
-    city?: string;
-    state?: string;
-    postalCode?: string;
-    country?: string;
-  };
+  address?:
+    | string
+    | {
+        street?: string;
+        city?: string;
+        state?: string;
+        postalCode?: string;
+        country?: string;
+      };
   createdAt: string;
 }
 
@@ -86,8 +90,8 @@ export function PrincipalCompanyTable({
                   {c.contactPerson || "—"}
                 </td>
                 <td className="px-6 py-4 text-slate-700 dark:text-slate-300">
-                  <div className="text-xs">{c.contactPhone || "—"}</div>
-                  <div className="text-xs text-slate-400">{c.contactEmail || "—"}</div>
+                  <div className="text-xs">{c.phone || c.contactPhone || "—"}</div>
+                  <div className="text-xs text-slate-400">{c.email || c.contactEmail || "—"}</div>
                 </td>
                 <td className="px-6 py-4">
                   <span

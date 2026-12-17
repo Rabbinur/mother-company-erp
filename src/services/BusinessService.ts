@@ -8,7 +8,17 @@ export interface UpdateBusinessDto {
   legalName?: string;
   contactPhone?: string;
   contactEmail?: string;
-  address?: string;
+  phone?: string;
+  email?: string;
+  address?:
+    | string
+    | {
+        street?: string;
+        city?: string;
+        state?: string;
+        postalCode?: string;
+        country?: string;
+      };
   status?: "active" | "inactive" | "suspended";
 }
 
@@ -75,16 +85,31 @@ export class BusinessService {
       business.legalName = cleanLegal || undefined;
     }
 
-    if (data.contactPhone !== undefined) {
-      business.contactPhone = data.contactPhone.trim() || undefined;
+    const rawPhone = data.contactPhone !== undefined ? data.contactPhone : data.phone;
+    if (rawPhone !== undefined) {
+      business.contactPhone = String(rawPhone).trim() || undefined;
     }
 
-    if (data.contactEmail !== undefined) {
-      business.contactEmail = data.contactEmail.trim().toLowerCase() || undefined;
+    const rawEmail = data.contactEmail !== undefined ? data.contactEmail : data.email;
+    if (rawEmail !== undefined) {
+      business.contactEmail = String(rawEmail).trim().toLowerCase() || undefined;
     }
 
     if (data.address !== undefined) {
-      business.address = data.address.trim() || undefined;
+      if (typeof data.address === "string") {
+        business.address = data.address.trim() || undefined;
+      } else if (data.address && typeof data.address === "object") {
+        const parts = [
+          data.address.street,
+          data.address.city,
+          data.address.state,
+          data.address.postalCode,
+          data.address.country,
+        ]
+          .map((p) => (typeof p === "string" ? p.trim() : ""))
+          .filter(Boolean);
+        business.address = parts.join(", ") || undefined;
+      }
     }
 
     if (data.status !== undefined) {

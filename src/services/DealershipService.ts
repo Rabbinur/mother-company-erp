@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { Dealership, type IDealership } from "@/models/Dealership";
 import { PrincipalCompany } from "@/models/PrincipalCompany";
 import { AuditService } from "./AuditService";
+import { normalizeAddressInput, type AddressInput } from "@/lib/utils/normalize-address";
 
 export interface CreateDealershipDto {
   name: string;
@@ -152,7 +153,7 @@ export class DealershipService {
       contactPerson: data.contactPerson?.trim() || undefined,
       contactPhone: data.contactPhone?.trim() || undefined,
       contactEmail: data.contactEmail?.trim().toLowerCase() || undefined,
-      address: data.address?.trim() || undefined,
+      address: normalizeAddressInput(data.address),
       status: data.status || "active",
       isDeleted: false,
     });
@@ -233,7 +234,7 @@ export class DealershipService {
     if (data.contactPerson !== undefined) dealership.contactPerson = data.contactPerson.trim() || undefined;
     if (data.contactPhone !== undefined) dealership.contactPhone = data.contactPhone.trim() || undefined;
     if (data.contactEmail !== undefined) dealership.contactEmail = data.contactEmail.trim().toLowerCase() || undefined;
-    if (data.address !== undefined) dealership.address = data.address.trim() || undefined;
+    if (data.address !== undefined) dealership.address = normalizeAddressInput(data.address as AddressInput);
     if (data.status !== undefined) dealership.status = data.status;
 
     await dealership.save();

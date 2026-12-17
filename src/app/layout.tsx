@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { AppShell } from "@/components/layout/AppShell";
 import { ReduxProvider } from "@/redux/provider";
+import { Toaster } from "sonner";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ export default function RootLayout({
       <body className="min-h-screen bg-background font-sans antialiased text-foreground">
         <ReduxProvider>
           <AppShell>{children}</AppShell>
+          <Toaster position="top-right" richColors closeButton />
         </ReduxProvider>
       </body>
     </html>

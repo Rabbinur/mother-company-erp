@@ -53,12 +53,20 @@ export function PrincipalCompanyModal({
       setCode(initialData.code || "");
       setStatus(initialData.status || "active");
       setContactPerson(initialData.contactPerson || "");
-      setContactPhone(initialData.contactPhone || "");
-      setContactEmail(initialData.contactEmail || "");
-      setStreet(initialData.address?.street || "");
-      setCity(initialData.address?.city || "");
-      setState(initialData.address?.state || "");
-      setCountry(initialData.address?.country || "Bangladesh");
+      setContactPhone(initialData.phone || initialData.contactPhone || "");
+      setContactEmail(initialData.email || initialData.contactEmail || "");
+      if (typeof initialData.address === "string") {
+        const parts = initialData.address.split(",").map((s) => s.trim());
+        setStreet(parts[0] || "");
+        setCity(parts[1] || "");
+        setState(parts[2] || "");
+        setCountry(parts[3] || "Bangladesh");
+      } else {
+        setStreet(initialData.address?.street || "");
+        setCity(initialData.address?.city || "");
+        setState(initialData.address?.state || "");
+        setCountry(initialData.address?.country || "Bangladesh");
+      }
     } else {
       setName("");
       setCode("");
@@ -77,19 +85,24 @@ export function PrincipalCompanyModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const hasAddressInput = Boolean(street.trim() || city.trim() || state.trim());
     await onSave({
       name,
       code,
       status,
-      contactPerson: contactPerson || undefined,
-      contactPhone: contactPhone || undefined,
-      contactEmail: contactEmail || undefined,
-      address: {
-        street: street || undefined,
-        city: city || undefined,
-        state: state || undefined,
-        country: country || undefined,
-      },
+      contactPerson: contactPerson.trim() || undefined,
+      contactPhone: contactPhone.trim() || undefined,
+      contactEmail: contactEmail.trim() || undefined,
+      ...(hasAddressInput || !isEditing
+        ? {
+            address: {
+              street: street.trim() || undefined,
+              city: city.trim() || undefined,
+              state: state.trim() || undefined,
+              country: country.trim() || undefined,
+            },
+          }
+        : {}),
     });
   };
 
