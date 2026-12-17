@@ -82,7 +82,7 @@ export function ArAgingReportViewer({ data, isLoading }: ArAgingReportViewerProp
         {/* 2. Aging KPI Metric Cards */}
         <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
           <div className="bg-muted/40 p-3 rounded-lg border border-border/20">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground block">
+            <span className="text-[10px] uppercase font-bold text-muted-foreground block">
               Total Outstanding
             </span>
             <span className="text-sm font-bold font-mono text-foreground tabular-nums">
@@ -90,7 +90,7 @@ export function ArAgingReportViewer({ data, isLoading }: ArAgingReportViewerProp
             </span>
           </div>
           <div className="bg-emerald-500/5 p-3 rounded-lg border border-emerald-500/20">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-600 dark:text-emerald-400 block">
+            <span className="text-[10px] uppercase font-bold text-emerald-600 dark:text-emerald-400 block">
               Current (Not Due)
             </span>
             <span className="text-sm font-bold font-mono text-emerald-600 dark:text-emerald-400 tabular-nums">
@@ -98,7 +98,7 @@ export function ArAgingReportViewer({ data, isLoading }: ArAgingReportViewerProp
             </span>
           </div>
           <div className="bg-blue-500/5 p-3 rounded-lg border border-blue-500/20">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-blue-600 dark:text-blue-400 block">
+            <span className="text-[10px] uppercase font-bold text-blue-600 dark:text-blue-400 block">
               1–30 Days
             </span>
             <span className="text-sm font-bold font-mono text-blue-600 dark:text-blue-400 tabular-nums">
@@ -106,7 +106,7 @@ export function ArAgingReportViewer({ data, isLoading }: ArAgingReportViewerProp
             </span>
           </div>
           <div className="bg-amber-500/5 p-3 rounded-lg border border-amber-500/20">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-amber-600 dark:text-amber-400 block">
+            <span className="text-[10px] uppercase font-bold text-amber-600 dark:text-amber-400 block">
               31–60 Days
             </span>
             <span className="text-sm font-bold font-mono text-amber-600 dark:text-amber-400 tabular-nums">
@@ -114,7 +114,7 @@ export function ArAgingReportViewer({ data, isLoading }: ArAgingReportViewerProp
             </span>
           </div>
           <div className="bg-orange-500/5 p-3 rounded-lg border border-orange-500/20">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-orange-600 dark:text-orange-400 block">
+            <span className="text-[10px] uppercase font-bold text-orange-600 dark:text-orange-400 block">
               61–90 Days
             </span>
             <span className="text-sm font-bold font-mono text-orange-600 dark:text-orange-400 tabular-nums">
@@ -122,7 +122,7 @@ export function ArAgingReportViewer({ data, isLoading }: ArAgingReportViewerProp
             </span>
           </div>
           <div className="bg-rose-500/5 p-3 rounded-lg border border-rose-500/20">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-rose-600 dark:text-rose-400 block">
+            <span className="text-[10px] uppercase font-bold text-rose-600 dark:text-rose-400 block">
               90+ Days (Critical)
             </span>
             <span className="text-sm font-bold font-mono text-rose-600 dark:text-rose-400 tabular-nums">
@@ -146,7 +146,7 @@ export function ArAgingReportViewer({ data, isLoading }: ArAgingReportViewerProp
         {/* 4. Customer Aging Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="border-b border-border/40 bg-muted/40 text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+            <thead className="border-b border-border/40 bg-muted/40 text-[11px] text-muted-foreground font-semibold">
               <tr>
                 <th className="py-2.5 px-3 text-left">Customer</th>
                 <th className="py-2.5 px-3 text-left">Dealership</th>

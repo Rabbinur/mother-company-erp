@@ -100,14 +100,13 @@ export function Sidebar({
           isOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-      {/* Brand Heading */}
-      <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-6">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-white font-bold shadow-sm">
+      <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-5">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-800 border border-slate-700 text-sky-400 text-xs font-semibold">
           MC
         </div>
         <div>
-          <h2 className="text-sm font-semibold tracking-wide text-white">
-            MOTHER COMPANY
+          <h2 className="text-sm font-semibold text-white">
+            Mother Company
           </h2>
           <p className="text-xs text-slate-400">Enterprise ERP</p>
         </div>
@@ -125,17 +124,17 @@ export function Sidebar({
               key={item.href}
               href={item.href}
               className={cn(
-                "flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                "flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors border",
                 isActive
-                  ? "bg-primary text-white shadow-sm"
-                  : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                  ? "bg-slate-800 text-white border-slate-700"
+                  : "border-transparent text-slate-300 hover:bg-slate-800/70 hover:text-white"
               )}
             >
-              <div className="flex items-center gap-3">
-                <Icon className={cn("h-4 w-4", isActive ? "text-white" : "text-slate-400")} />
+              <div className="flex items-center gap-2.5">
+                <Icon className={cn("h-4 w-4", isActive ? "text-sky-400" : "text-slate-400")} />
                 <span>{item.label}</span>
               </div>
-              {isActive && <ChevronRight className="h-4 w-4 text-white opacity-80" />}
+              {isActive && <ChevronRight className="h-4 w-4 text-slate-400" />}
             </Link>
           );
         })}
@@ -146,7 +145,7 @@ export function Sidebar({
         <div className="mb-3 flex items-center justify-between">
           <div className="text-xs text-slate-400">
             Role:{" "}
-            <span className="font-semibold uppercase text-sky-400">
+            <span className="font-medium capitalize text-slate-200">
               {userRole?.replace(/_/g, " ") || "Admin"}
             </span>
           </div>

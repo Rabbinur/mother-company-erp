@@ -89,7 +89,7 @@ export function ClaimTable({
     <div className="overflow-hidden rounded-xl border border-border/50 bg-card text-card-foreground shadow-xs">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-border/50 bg-muted/40 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <thead className="border-b border-border/50 bg-muted/40 text-[11px] font-semibold text-muted-foreground">
             <tr>
               <th className="px-4 py-3">Claim #</th>
               <th className="px-4 py-3">Title & Category</th>

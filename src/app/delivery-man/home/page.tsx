@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
-import Link from "next/link";
-import { Truck, CheckCircle2, Clock, AlertTriangle, Banknote, ChevronRight } from "lucide-react";
-import { DeliveryManShell } from "@/components/delivery-man/DeliveryManShell";
-import { getCachedTrips, getSyncMeta, listPendingActions } from "@/lib/pwa/delivery-indexeddb";
-import { bootstrapOfflineSnapshot } from "@/lib/pwa/delivery-sync-engine";
+import React, { useEffect, useState, useCallback } from"react";
+import Link from"next/link";
+import { Truck, CheckCircle2, Clock, AlertTriangle, Banknote, ChevronRight } from"lucide-react";
+import { DeliveryManShell } from"@/components/delivery-man/DeliveryManShell";
+import { getCachedTrips, getSyncMeta, listPendingActions } from"@/lib/pwa/delivery-indexeddb";
+import { bootstrapOfflineSnapshot } from"@/lib/pwa/delivery-sync-engine";
 
 export default function DeliveryManHomePage() {
   const [dashboard, setDashboard] = useState<any>(null);
@@ -17,11 +17,11 @@ export default function DeliveryManHomePage() {
     try {
       const ops = await listPendingActions().catch(() => []);
       setPendingSyncCount(
-        ops.filter((o) => o.status === "Pending" || o.status === "Failed").length
+        ops.filter((o) => o.status ==="Pending" || o.status ==="Failed").length
       );
 
-      if (typeof navigator !== "undefined" && navigator.onLine) {
-        const res = await fetch("/api/v1/delivery-man/dashboard", { credentials: "include" });
+      if (typeof navigator !=="undefined" && navigator.onLine) {
+        const res = await fetch("/api/v1/delivery-man/dashboard", { credentials:"include" });
         const json = await res.json();
         if (res.ok && json.success) {
           setDashboard(json.data);
@@ -46,19 +46,19 @@ export default function DeliveryManHomePage() {
         for (const s of t.stops || []) {
           totalRetailers += 1;
           cashCollected += Number(s.cashCollected || 0);
-          if (s.status === "delivered") completedDeliveries += 1;
-          else if (s.status === "partially_delivered") partialDeliveries += 1;
-          else if (s.status === "failed" || s.status === "rejected") failedDeliveries += 1;
+          if (s.status ==="delivered") completedDeliveries += 1;
+          else if (s.status ==="partially_delivered") partialDeliveries += 1;
+          else if (s.status ==="failed" || s.status ==="rejected") failedDeliveries += 1;
           else pendingDeliveries += 1;
         }
       }
 
       setDashboard({
-        driverName: meta?.driverName || "Delivery Driver",
+        driverName: meta?.driverName ||"Delivery Driver",
         todayDate: new Date().toISOString().slice(0, 10),
         assignedTripsCount: trips.length,
         activeTripsCount: trips.filter((t) =>
-          ["READY_FOR_DISPATCH", "LOADED", "IN_TRANSIT", "PARTIALLY_DELIVERED"].includes(t.status)
+          ["READY_FOR_DISPATCH","LOADED","IN_TRANSIT","PARTIALLY_DELIVERED"].includes(t.status)
         ).length,
         totalRetailers,
         pendingDeliveries,
@@ -90,9 +90,9 @@ export default function DeliveryManHomePage() {
         <div className="space-y-4">
           <div className="p-4 rounded-2xl bg-slate-900 text-white space-y-1">
             <div className="text-xs text-slate-300">{dashboard?.todayDate}</div>
-            <div className="text-lg font-bold">{dashboard?.driverName || "Driver"}</div>
+            <div className="text-lg font-bold">{dashboard?.driverName ||"Driver"}</div>
             <div className="text-xs text-slate-300">
-              Active Trips: <strong className="text-white">{dashboard?.activeTripsCount ?? 0}</strong> • Pending Sync:{" "}
+              Active Trips: <strong className="text-white">{dashboard?.activeTripsCount ?? 0}</strong> • Pending Sync:{""}
               <strong className="text-amber-300">{pendingSyncCount}</strong>
             </div>
           </div>

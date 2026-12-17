@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import Link from "next/link";
+import React, { useState, useMemo } from"react";
+import Link from"next/link";
 import {
   Package,
   Users,
@@ -9,13 +9,13 @@ import {
   Truck,
   LineChart,
   AlertCircle,
-} from "lucide-react";
+} from"lucide-react";
 import {
   AnalyticsTab,
   AnalyticsFilterState,
   DealershipOption,
   PrincipalCompanyOption,
-} from "@/components/analytics/types";
+} from"@/components/analytics/types";
 import {
   AnalyticsHeader,
   ProductIntelligenceTab,
@@ -23,15 +23,15 @@ import {
   SalesmanPerformanceTab,
   SupplierIntelligenceTab,
   DemandForecastTab,
-} from "@/components/analytics";
-import type { OperationalAnalyticsPayload } from "@/services/analytics/types";
-import { useGetDealershipsQuery } from "@/redux/services/customerApi";
-import { useGetOperationalAnalyticsQuery } from "@/redux/services/operationsApi";
+} from"@/components/analytics";
+import type { OperationalAnalyticsPayload } from"@/services/analytics/types";
+import { useGetDealershipsQuery } from"@/redux/services/customerApi";
+import { useGetOperationalAnalyticsQuery } from"@/redux/services/operationsApi";
 
 export default function OperationalAnalyticsPage() {
   const [activeTab, setActiveTab] = useState<AnalyticsTab>("products");
   const [filters, setFilters] = useState<AnalyticsFilterState>({
-    preset: "last_30_days",
+    preset:"last_30_days",
   });
 
   const { data: dRes } = useGetDealershipsQuery();
@@ -65,9 +65,9 @@ export default function OperationalAnalyticsPage() {
   const loading = isLoading || isFetching;
   const error = isError
     ? (rtkError as { data?: { message?: string } })?.data?.message ||
-      "Failed to load operational analytics"
+"Failed to load operational analytics"
     : aRes && !aRes.success
-    ? aRes.message || "Failed to load operational analytics"
+    ? aRes.message ||"Failed to load operational analytics"
     : null;
 
   const canViewCosts = true; // Secured server-side by API route
@@ -90,9 +90,9 @@ export default function OperationalAnalyticsPage() {
           <button
             onClick={() => setActiveTab("products")}
             className={`inline-flex items-center gap-2 border-b-2 py-3 px-3 text-xs font-semibold transition-colors ${
-              activeTab === "products"
-                ? "border-primary text-primary"
-                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
+              activeTab ==="products"
+                ?"border-primary text-primary"
+                :"border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
             }`}
           >
             <Package className="h-4 w-4" />
@@ -102,9 +102,9 @@ export default function OperationalAnalyticsPage() {
           <button
             onClick={() => setActiveTab("customers")}
             className={`inline-flex items-center gap-2 border-b-2 py-3 px-3 text-xs font-semibold transition-colors ${
-              activeTab === "customers"
-                ? "border-primary text-primary"
-                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
+              activeTab ==="customers"
+                ?"border-primary text-primary"
+                :"border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
             }`}
           >
             <Users className="h-4 w-4" />
@@ -114,9 +114,9 @@ export default function OperationalAnalyticsPage() {
           <button
             onClick={() => setActiveTab("salesmen")}
             className={`inline-flex items-center gap-2 border-b-2 py-3 px-3 text-xs font-semibold transition-colors ${
-              activeTab === "salesmen"
-                ? "border-primary text-primary"
-                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
+              activeTab ==="salesmen"
+                ?"border-primary text-primary"
+                :"border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
             }`}
           >
             <Award className="h-4 w-4" />
@@ -126,9 +126,9 @@ export default function OperationalAnalyticsPage() {
           <button
             onClick={() => setActiveTab("suppliers")}
             className={`inline-flex items-center gap-2 border-b-2 py-3 px-3 text-xs font-semibold transition-colors ${
-              activeTab === "suppliers"
-                ? "border-primary text-primary"
-                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
+              activeTab ==="suppliers"
+                ?"border-primary text-primary"
+                :"border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
             }`}
           >
             <Truck className="h-4 w-4" />
@@ -138,9 +138,9 @@ export default function OperationalAnalyticsPage() {
           <button
             onClick={() => setActiveTab("demand")}
             className={`inline-flex items-center gap-2 border-b-2 py-3 px-3 text-xs font-semibold transition-colors ${
-              activeTab === "demand"
-                ? "border-primary text-primary"
-                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
+              activeTab ==="demand"
+                ?"border-primary text-primary"
+                :"border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
             }`}
           >
             <LineChart className="h-4 w-4" />
@@ -182,7 +182,7 @@ export default function OperationalAnalyticsPage() {
 
       {data && (
         <div className="space-y-6">
-          {activeTab === "products" && (
+          {activeTab ==="products" && (
             <ProductIntelligenceTab
               products={data.productIntelligence.products}
               fastMoving={data.productIntelligence.fastMoving}
@@ -192,7 +192,7 @@ export default function OperationalAnalyticsPage() {
             />
           )}
 
-          {activeTab === "customers" && (
+          {activeTab ==="customers" && (
             <CustomerIntelligenceTab
               customers={data.customerIntelligence.customers}
               segmentCounts={data.customerIntelligence.segmentCounts}
@@ -201,14 +201,14 @@ export default function OperationalAnalyticsPage() {
             />
           )}
 
-          {activeTab === "salesmen" && (
+          {activeTab ==="salesmen" && (
             <SalesmanPerformanceTab
               salesmen={data.salesmanPerformance.salesmen}
               topPerformers={data.salesmanPerformance.topPerformers}
             />
           )}
 
-          {activeTab === "suppliers" && (
+          {activeTab ==="suppliers" && (
             <SupplierIntelligenceTab
               suppliers={data.supplierIntelligence.suppliers}
               principalComparisons={data.supplierIntelligence.principalComparisons}
@@ -216,7 +216,7 @@ export default function OperationalAnalyticsPage() {
             />
           )}
 
-          {activeTab === "demand" && (
+          {activeTab ==="demand" && (
             <DemandForecastTab
               forecasts={data.demandIntelligence.forecasts}
               reorderAlerts={data.demandIntelligence.reorderAlerts}

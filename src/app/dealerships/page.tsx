@@ -1,20 +1,20 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { Store, Plus, Search, AlertCircle, CheckCircle2 } from "lucide-react";
-import { DealershipTable, type DealershipItem } from "@/components/dealerships/DealershipTable";
+import React, { useState, useMemo } from"react";
+import { Store, Plus, Search, AlertCircle, CheckCircle2 } from"lucide-react";
+import { DealershipTable, type DealershipItem } from"@/components/dealerships/DealershipTable";
 import {
   DealershipModal,
   type DealershipFormData,
   type PrincipalOption,
-} from "@/components/dealerships/DealershipModal";
+} from"@/components/dealerships/DealershipModal";
 import {
   useGetPrincipalCompaniesQuery,
   useGetDealershipsQuery,
   useCreateDealershipMutation,
   useUpdateDealershipMutation,
   useDeleteDealershipMutation,
-} from "@/redux/services/customerApi";
+} from"@/redux/services/customerApi";
 
 export default function DealershipsPage() {
   const [search, setSearch] = useState("");
@@ -31,8 +31,8 @@ export default function DealershipsPage() {
   const { data: pRes } = useGetPrincipalCompaniesQuery({ limit: 100 });
   const { data: dRes, isLoading, isFetching } = useGetDealershipsQuery({
     search: search || undefined,
-    status: statusFilter !== "all" ? statusFilter : undefined,
-    principalCompanyId: principalFilter !== "all" ? principalFilter : undefined,
+    status: statusFilter !=="all" ? statusFilter : undefined,
+    principalCompanyId: principalFilter !=="all" ? principalFilter : undefined,
   });
 
   const [createDealership, { isLoading: creating }] = useCreateDealershipMutation();
@@ -76,21 +76,21 @@ export default function DealershipsPage() {
           : await createDealership(payload as unknown as Record<string, unknown>).unwrap();
 
       if (!json.success) {
-        throw new Error(json.message || `Failed to ${isEditing ? "update" : "create"} dealership`);
+        throw new Error(json.message || `Failed to ${isEditing ?"update" :"create"} dealership`);
       }
 
-      setSuccess(`Dealership ${isEditing ? "updated" : "created"} successfully`);
+      setSuccess(`Dealership ${isEditing ?"updated" :"created"} successfully`);
       setModalOpen(false);
     } catch (err: unknown) {
       const msg =
         (err as { data?: { message?: string } })?.data?.message ||
-        (err instanceof Error ? err.message : "Error saving dealership");
+        (err instanceof Error ? err.message :"Error saving dealership");
       setError(msg);
     }
   };
 
   const handleDelete = async (id: string, dealershipName: string) => {
-    if (!confirm(`Are you sure you want to deactivate dealership "${dealershipName}"?`)) {
+    if (!confirm(`Are you sure you want to deactivate dealership"${dealershipName}"?`)) {
       return;
     }
 
@@ -99,14 +99,14 @@ export default function DealershipsPage() {
       setSuccess(null);
       const json = await deleteDealership(id).unwrap();
       if (!json.success) {
-        throw new Error(json.message || "Failed to delete dealership");
+        throw new Error(json.message ||"Failed to delete dealership");
       }
 
       setSuccess("Dealership removed successfully");
     } catch (err: unknown) {
       const msg =
         (err as { data?: { message?: string } })?.data?.message ||
-        (err instanceof Error ? err.message : "Error deleting dealership");
+        (err instanceof Error ? err.message :"Error deleting dealership");
       setError(msg);
     }
   };

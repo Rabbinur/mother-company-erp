@@ -64,7 +64,7 @@ export const Modal: React.FC<ModalProps> = ({
 
       {/* Modal Card */}
       <div
-        className={`relative w-full ${SIZE_STYLES[size]} z-10 my-8 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl transition-all animate-scale-in flex flex-col max-h-[90vh]`}
+        className={`relative w-full ${SIZE_STYLES[size]} z-10 my-8 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xl transition-colors animate-scale-in flex flex-col max-h-[90vh]`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

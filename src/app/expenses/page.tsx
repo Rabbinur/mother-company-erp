@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
-import { Plus, Receipt, CheckCircle, Tag } from "lucide-react";
+import React, { useState, useEffect, useMemo } from"react";
+import { Plus, Receipt, CheckCircle, Tag } from"lucide-react";
 import {
   PageHeader,
   DataTable,
@@ -14,14 +14,14 @@ import {
   Textarea,
   CurrencyDisplay,
   Pagination,
-} from "@/components/shared";
-import { formatShortDate } from "@/lib/utils";
-import { useDataQuery } from "@/hooks/useDataQuery";
+} from"@/components/shared";
+import { formatShortDate } from"@/lib/utils";
+import { useDataQuery } from"@/hooks/useDataQuery";
 import {
   useGetExpenseCategoriesQuery,
   useGetLegacyAccountsQuery,
   useCreateExpenseMutation,
-} from "@/redux/services/financeApi";
+} from"@/redux/services/financeApi";
 
 interface ExpenseItem {
   _id: string;
@@ -49,11 +49,11 @@ export default function ExpensesPage() {
 
   // Form State
   const [formData, setFormData] = useState({
-    categoryId: "",
-    accountId: "",
-    amount: "",
-    payee: "",
-    description: "",
+    categoryId:"",
+    accountId:"",
+    amount:"",
+    payee:"",
+    description:"",
   });
   const [formError, setFormError] = useState("");
 
@@ -66,7 +66,7 @@ export default function ExpensesPage() {
     setPage,
     refetch,
   } = useDataQuery<ExpenseItem>({
-    url: "/api/v1/expenses",
+    url:"/api/v1/expenses",
   });
 
   const { data: catRes } = useGetExpenseCategoriesQuery();
@@ -80,7 +80,7 @@ export default function ExpensesPage() {
   const accounts = useMemo(() => {
     if (!accRes?.success || !Array.isArray(accRes.data)) return [];
     const list = accRes.data as OptionItem[];
-    const liquid = list.filter((a) => a.type === "asset" || a.type === "bank" || a.type === "cash");
+    const liquid = list.filter((a) => a.type ==="asset" || a.type ==="bank" || a.type ==="cash");
     return liquid.length > 0 ? liquid : list;
   }, [accRes]);
 
@@ -114,21 +114,21 @@ export default function ExpensesPage() {
       }).unwrap();
 
       if (!json.success) {
-        throw new Error(json.message || "Failed to log expense");
+        throw new Error(json.message ||"Failed to log expense");
       }
 
       setShowModal(false);
       setFormData((prev) => ({
         ...prev,
-        amount: "",
-        payee: "",
-        description: "",
+        amount:"",
+        payee:"",
+        description:"",
       }));
       await refetch();
     } catch (err: unknown) {
       const msg =
         (err as { data?: { message?: string } })?.data?.message ||
-        (err instanceof Error ? err.message : "Error logging expense");
+        (err instanceof Error ? err.message :"Error logging expense");
       setFormError(msg);
     }
   };
@@ -136,7 +136,7 @@ export default function ExpensesPage() {
   const columns: ColumnDef<ExpenseItem>[] = useMemo(
     () => [
       {
-        header: "Voucher #",
+        header:"Voucher #",
         cell: (e) => (
           <div>
             <div className="font-semibold text-slate-900">{e.expenseNumber}</div>
@@ -145,30 +145,30 @@ export default function ExpensesPage() {
         ),
       },
       {
-        header: "Category",
+        header:"Category",
         cell: (e) => (
           <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
             <Tag className="h-3 w-3 text-slate-400" />
-            {e.categoryName || "General Expense"}
+            {e.categoryName ||"General Expense"}
           </span>
         ),
       },
       {
-        header: "Payee / Beneficiary",
-        cell: (e) => <span className="text-slate-600">{e.payee || "—"}</span>,
+        header:"Payee / Beneficiary",
+        cell: (e) => <span className="text-slate-600">{e.payee ||"—"}</span>,
       },
       {
-        header: "Description / Purpose",
-        accessorKey: "description",
+        header:"Description / Purpose",
+        accessorKey:"description",
       },
       {
-        header: "Amount (৳)",
-        align: "right",
+        header:"Amount (৳)",
+        align:"right",
         cell: (e) => <CurrencyDisplay amount={e.amount} />,
       },
       {
-        header: "Status",
-        align: "center",
+        header:"Status",
+        align:"center",
         cell: (e) => <StatusBadge status={e.status} />,
       },
     ],
@@ -228,7 +228,7 @@ export default function ExpensesPage() {
               disabled={saving}
               className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-sky-600 transition-colors disabled:opacity-50"
             >
-              {saving ? "Posting..." : "Post Expense Voucher"}
+              {saving ?"Posting..." :"Post Expense Voucher"}
             </button>
           </>
         }

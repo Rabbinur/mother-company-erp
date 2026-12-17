@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo } from"react";
 import {
   BarChart3,
   TrendingUp,
@@ -8,28 +8,28 @@ import {
   Package,
   AlertCircle,
   RotateCw,
-} from "lucide-react";
+} from"lucide-react";
 import {
   DashboardFilterState,
   DashboardTab,
   ExecutiveDashboardData,
   DealershipOption,
   PrincipalCompanyOption,
-} from "@/components/dashboard/types";
+} from"@/components/dashboard/types";
 import {
   DashboardHeader,
   BusinessOverviewSection,
   SalesAnalyticsSection,
   FinancialAnalyticsSection,
   InventoryAnalyticsSection,
-} from "@/components/dashboard";
-import { useGetDealershipsQuery } from "@/redux/services/customerApi";
-import { useGetDashboardExecutiveQuery } from "@/redux/services/operationsApi";
+} from"@/components/dashboard";
+import { useGetDealershipsQuery } from"@/redux/services/customerApi";
+import { useGetDashboardExecutiveQuery } from"@/redux/services/operationsApi";
 
 export default function ExecutiveDashboardPage() {
   const [activeTab, setActiveTab] = useState<DashboardTab>("overview");
   const [filters, setFilters] = useState<DashboardFilterState>({
-    preset: "last_30_days",
+    preset:"last_30_days",
   });
 
   const { data: dealershipRes } = useGetDealershipsQuery();
@@ -63,9 +63,9 @@ export default function ExecutiveDashboardPage() {
   const loading = isLoading || isFetching;
   const error = isError
     ? (rtkError as { data?: { message?: string } })?.data?.message ||
-      "Failed to load executive analytics"
+"Failed to load executive analytics"
     : dashRes && !dashRes.success
-    ? dashRes.message || "Failed to load executive analytics"
+    ? dashRes.message ||"Failed to load executive analytics"
     : null;
 
   const activeDealership = dealerships.find((d) => d._id === filters.dealershipId);
@@ -93,9 +93,9 @@ export default function ExecutiveDashboardPage() {
           <button
             onClick={() => setActiveTab("overview")}
             className={`inline-flex items-center gap-2 border-b-2 py-3 px-3 text-xs font-semibold transition-colors ${
-              activeTab === "overview"
-                ? "border-primary text-primary"
-                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
+              activeTab ==="overview"
+                ?"border-primary text-primary"
+                :"border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
             }`}
           >
             <BarChart3 className="h-4 w-4" />
@@ -105,9 +105,9 @@ export default function ExecutiveDashboardPage() {
           <button
             onClick={() => setActiveTab("sales")}
             className={`inline-flex items-center gap-2 border-b-2 py-3 px-3 text-xs font-semibold transition-colors ${
-              activeTab === "sales"
-                ? "border-primary text-primary"
-                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
+              activeTab ==="sales"
+                ?"border-primary text-primary"
+                :"border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
             }`}
           >
             <TrendingUp className="h-4 w-4" />
@@ -117,9 +117,9 @@ export default function ExecutiveDashboardPage() {
           <button
             onClick={() => setActiveTab("financials")}
             className={`inline-flex items-center gap-2 border-b-2 py-3 px-3 text-xs font-semibold transition-colors ${
-              activeTab === "financials"
-                ? "border-primary text-primary"
-                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
+              activeTab ==="financials"
+                ?"border-primary text-primary"
+                :"border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
             }`}
           >
             <DollarSign className="h-4 w-4" />
@@ -129,9 +129,9 @@ export default function ExecutiveDashboardPage() {
           <button
             onClick={() => setActiveTab("inventory")}
             className={`inline-flex items-center gap-2 border-b-2 py-3 px-3 text-xs font-semibold transition-colors ${
-              activeTab === "inventory"
-                ? "border-primary text-primary"
-                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
+              activeTab ==="inventory"
+                ?"border-primary text-primary"
+                :"border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
             }`}
           >
             <Package className="h-4 w-4" />
@@ -168,22 +168,22 @@ export default function ExecutiveDashboardPage() {
       {/* Tab Panels Content */}
       {data && (
         <div className="space-y-6">
-          {activeTab === "overview" && (
+          {activeTab ==="overview" && (
             <>
               <BusinessOverviewSection overview={data.overview} canViewCosts={canViewCosts} />
               <SalesAnalyticsSection sales={data.sales} canViewCosts={canViewCosts} />
             </>
           )}
 
-          {activeTab === "sales" && (
+          {activeTab ==="sales" && (
             <SalesAnalyticsSection sales={data.sales} canViewCosts={canViewCosts} />
           )}
 
-          {activeTab === "financials" && (
+          {activeTab ==="financials" && (
             <FinancialAnalyticsSection financials={data.financials} canViewCosts={canViewCosts} />
           )}
 
-          {activeTab === "inventory" && (
+          {activeTab ==="inventory" && (
             <InventoryAnalyticsSection inventory={data.inventory} canViewCosts={canViewCosts} />
           )}
         </div>

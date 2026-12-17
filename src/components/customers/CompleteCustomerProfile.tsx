@@ -213,7 +213,7 @@ export function CompleteCustomerProfile({ customerId }: { customerId: string }) 
             <button onClick={() => handleDownload("payments")} className="text-primary hover:underline">Download Payments CSV</button>
           </div>
           <div className="space-y-2">
-            <h5 className="font-semibold text-slate-300 text-xs uppercase tracking-wider">Collections from Delivery</h5>
+            <h5 className="font-semibold text-slate-300 text-xs">Collections from Delivery</h5>
             <div className="divide-y divide-slate-800/60 text-xs">
               {profile.paymentsSummary.recentCollections.map((c) => (
                 <div key={c.collectionId} className="flex justify-between py-2 text-slate-300">

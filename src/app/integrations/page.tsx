@@ -1,11 +1,11 @@
-import React from "react";
-import { IntegrationsManager } from "@/components/integrations/IntegrationsManager";
-import { Cpu } from "lucide-react";
+import React from"react";
+import { IntegrationsManager } from"@/components/integrations/IntegrationsManager";
+import { Cpu } from"lucide-react";
 
 export const metadata = {
-  title: "External Integrations | Mother Company ERP",
+  title:"External Integrations | Mother Company ERP",
   description:
-    "Manage SMS, WhatsApp Business, Payment Gateway, OCR, and Notification Integrations",
+"Manage SMS, WhatsApp Business, Payment Gateway, OCR, and Notification Integrations",
 };
 
 export default function IntegrationsPage() {

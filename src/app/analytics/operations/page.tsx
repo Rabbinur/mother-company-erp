@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import Link from "next/link";
-import { Truck, RotateCcw, AlertCircle, ArrowLeft, LayoutDashboard, FileText, Printer } from "lucide-react";
-import type { OperationalIntelligencePayload, DeliveryReportPayload } from "@/services/analytics/operational/types";
+import React, { useState, useMemo } from"react";
+import Link from"next/link";
+import { Truck, RotateCcw, AlertCircle, ArrowLeft, LayoutDashboard, FileText, Printer } from"lucide-react";
+import type { OperationalIntelligencePayload, DeliveryReportPayload } from"@/services/analytics/operational/types";
 import {
   OperationalOverviewCards,
   DeliveryPerformanceSection,
@@ -12,16 +12,16 @@ import {
   WorkerIntelligenceSection,
   OperationalCostSection,
   BottlenecksRecommendationsSection,
-} from "@/components/analytics/operational";
+} from"@/components/analytics/operational";
 import {
   ReportDateFilterBar,
   GeneralOperationalReport,
   DeliveryPrintReport,
-} from "@/components/analytics/operational/reports";
-import { useGetDealershipsQuery } from "@/redux/services/customerApi";
-import { useGetOperationalAnalyticsQuery } from "@/redux/services/operationsApi";
+} from"@/components/analytics/operational/reports";
+import { useGetDealershipsQuery } from"@/redux/services/customerApi";
+import { useGetOperationalAnalyticsQuery } from"@/redux/services/operationsApi";
 
-type ViewTab = "dashboard" | "general_report" | "delivery_report";
+type ViewTab ="dashboard" |"general_report" |"delivery_report";
 
 export default function OperationalAnalyticsPage() {
   const [activeTab, setActiveTab] = useState<ViewTab>("dashboard");
@@ -40,7 +40,7 @@ export default function OperationalAnalyticsPage() {
 
   const queryParams = useMemo(() => {
     const p: Record<string, string | undefined> = {
-      domain: activeTab === "delivery_report" ? "delivery_report" : "operations",
+      domain: activeTab ==="delivery_report" ?"delivery_report" :"operations",
     };
     if (startDate && endDate) {
       p.startDate = startDate;
@@ -48,7 +48,7 @@ export default function OperationalAnalyticsPage() {
     } else {
       p.period = periodPreset;
     }
-    if (dealershipId !== "all") p.dealershipId = dealershipId;
+    if (dealershipId !=="all") p.dealershipId = dealershipId;
     return p;
   }, [activeTab, startDate, endDate, periodPreset, dealershipId]);
 
@@ -64,16 +64,16 @@ export default function OperationalAnalyticsPage() {
   const loading = isLoading || isFetching;
   const error = isError
     ? (rtkError as { data?: { message?: string } })?.data?.message ||
-      "Failed to fetch operational data"
+"Failed to fetch operational data"
     : opRes && !opRes.success
-    ? opRes.message || "Failed to load operational analytics"
+    ? opRes.message ||"Failed to load operational analytics"
     : null;
   const data =
-    activeTab !== "delivery_report" && opRes?.success
+    activeTab !=="delivery_report" && opRes?.success
       ? (opRes.data as OperationalIntelligencePayload)
       : null;
   const deliveryReportData =
-    activeTab === "delivery_report" && opRes?.success
+    activeTab ==="delivery_report" && opRes?.success
       ? (opRes.data as DeliveryReportPayload)
       : null;
 
@@ -104,7 +104,7 @@ export default function OperationalAnalyticsPage() {
           <button
             onClick={() => setActiveTab("dashboard")}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors ${
-              activeTab === "dashboard" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+              activeTab ==="dashboard" ?"bg-background text-foreground shadow-xs" :"text-muted-foreground hover:text-foreground"
             }`}
           >
             <LayoutDashboard className="w-3.5 h-3.5" />
@@ -113,7 +113,7 @@ export default function OperationalAnalyticsPage() {
           <button
             onClick={() => setActiveTab("general_report")}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors ${
-              activeTab === "general_report" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+              activeTab ==="general_report" ?"bg-background text-foreground shadow-xs" :"text-muted-foreground hover:text-foreground"
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
@@ -122,7 +122,7 @@ export default function OperationalAnalyticsPage() {
           <button
             onClick={() => setActiveTab("delivery_report")}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors ${
-              activeTab === "delivery_report" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+              activeTab ==="delivery_report" ?"bg-background text-foreground shadow-xs" :"text-muted-foreground hover:text-foreground"
             }`}
           >
             <Printer className="w-3.5 h-3.5" />
@@ -132,14 +132,14 @@ export default function OperationalAnalyticsPage() {
       </div>
 
       {/* Report Custom Date Range Filter Bar (When in Report Modes) */}
-      {activeTab !== "dashboard" && (
+      {activeTab !=="dashboard" && (
         <ReportDateFilterBar
           startDate={startDate}
           endDate={endDate}
           dealershipId={dealershipId}
           dealerships={dealerships}
           loading={loading}
-          reportLabel={activeTab === "delivery_report" ? "Delivery Report" : "General Operational Report"}
+          reportLabel={activeTab ==="delivery_report" ?"Delivery Report" :"General Operational Report"}
           onApply={({ startDate: s, endDate: e, dealershipId: d }) => {
             setStartDate(s);
             setEndDate(e);
@@ -156,7 +156,7 @@ export default function OperationalAnalyticsPage() {
       )}
 
       {/* Global Filter Bar (Dashboard Mode only) */}
-      {activeTab === "dashboard" && (
+      {activeTab ==="dashboard" && (
         <div className="flex flex-wrap items-center justify-between gap-3 bg-card border border-border rounded-xl p-3 shadow-xs print:hidden">
           <div className="flex flex-wrap items-center gap-2">
             <select
@@ -193,7 +193,7 @@ export default function OperationalAnalyticsPage() {
             className="p-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
             title="Refresh"
           >
-            <RotateCcw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+            <RotateCcw className={`w-4 h-4 ${loading ?"animate-spin" :""}`} />
           </button>
         </div>
       )}
@@ -220,7 +220,7 @@ export default function OperationalAnalyticsPage() {
       )}
 
       {/* View 1: Interactive Dashboard */}
-      {activeTab === "dashboard" && data && (
+      {activeTab ==="dashboard" && data && (
         <div className="space-y-8">
           <OperationalOverviewCards data={data} />
           <BottlenecksRecommendationsSection recommendations={data.bottlenecksAndRecommendations} />
@@ -233,7 +233,7 @@ export default function OperationalAnalyticsPage() {
       )}
 
       {/* View 2: General Operational Report */}
-      {activeTab === "general_report" && data && (
+      {activeTab ==="general_report" && data && (
         <GeneralOperationalReport
           data={data}
           dealershipName={selectedDealershipName}
@@ -243,7 +243,7 @@ export default function OperationalAnalyticsPage() {
       )}
 
       {/* View 3: Dedicated Delivery Print Report */}
-      {activeTab === "delivery_report" && deliveryReportData && (
+      {activeTab ==="delivery_report" && deliveryReportData && (
         <DeliveryPrintReport
           data={deliveryReportData}
           dealershipName={selectedDealershipName}

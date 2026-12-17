@@ -59,7 +59,7 @@ export function Header({ userName = "Administrator", userRole = "super_admin", o
           Mother Company ERP System
         </h1>
         <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
           Central Warehouse Active
         </span>
       </div>

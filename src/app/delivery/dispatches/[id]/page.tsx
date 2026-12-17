@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, use } from "react";
-import Link from "next/link";
-import { format } from "date-fns";
+import React, { useState, use } from"react";
+import Link from"next/link";
+import { format } from"date-fns";
 import {
   Truck,
   ArrowLeft,
@@ -17,24 +17,24 @@ import {
   ShieldCheck,
   History,
   X,
-} from "lucide-react";
-import { StopDeliveryModal } from "@/components/delivery/StopDeliveryModal";
-import { TripReconciliationModal } from "@/components/delivery/TripReconciliationModal";
+} from"lucide-react";
+import { StopDeliveryModal } from"@/components/delivery/StopDeliveryModal";
+import { TripReconciliationModal } from"@/components/delivery/TripReconciliationModal";
 import {
   useGetDispatchByIdQuery,
   useDispatchActionMutation,
-} from "@/redux/services/operationsApi";
-import { useGetMeQuery } from "@/redux/services/authApi";
+} from"@/redux/services/operationsApi";
+import { useGetMeQuery } from"@/redux/services/authApi";
 
 const VARIANCE_APPROVE_ROLES = [
-  "super_admin",
-  "owner",
-  "admin",
-  "mother_admin",
-  "dealership_admin",
-  "manager",
-  "accountant",
-  "operations_manager",
+"super_admin",
+"owner",
+"admin",
+"mother_admin",
+"dealership_admin",
+"manager",
+"accountant",
+"operations_manager",
 ];
 
 export default function DispatchWorkbenchPage({
@@ -58,11 +58,11 @@ export default function DispatchWorkbenchPage({
   const dispatch = res?.success ? (res.data as any) : null;
   const meRaw = meRes?.success ? (meRes.data as any) : null;
   const currentUser = meRaw?.user || meRaw;
-  const assignedDriverId = String(dispatch?.deliverymanId?._id || dispatch?.deliverymanId || "");
+  const assignedDriverId = String(dispatch?.deliverymanId?._id || dispatch?.deliverymanId ||"");
   const canApproveVariance = Boolean(
     currentUser?.role &&
       VARIANCE_APPROVE_ROLES.includes(currentUser.role) &&
-      (!assignedDriverId || String(currentUser.userId || "") !== assignedDriverId)
+      (!assignedDriverId || String(currentUser.userId ||"") !== assignedDriverId)
   );
 
   if (isLoading) {
@@ -75,17 +75,17 @@ export default function DispatchWorkbenchPage({
 
   const handleLoad = async () => {
     try {
-      await dispatchAction({ id, action: "load" }).unwrap();
+      await dispatchAction({ id, action:"load" }).unwrap();
     } catch (err: any) {
-      setActionError(err?.data?.message || err.message || "Load failed");
+      setActionError(err?.data?.message || err.message ||"Load failed");
     }
   };
 
   const handleStart = async () => {
     try {
-      await dispatchAction({ id, action: "start" }).unwrap();
+      await dispatchAction({ id, action:"start" }).unwrap();
     } catch (err: any) {
-      setActionError(err?.data?.message || err.message || "Start failed");
+      setActionError(err?.data?.message || err.message ||"Start failed");
     }
   };
 
@@ -101,7 +101,7 @@ export default function DispatchWorkbenchPage({
     try {
       await dispatchAction({
         id,
-        action: "approve-variance",
+        action:"approve-variance",
         body: { reason: varianceReason.trim() },
       }).unwrap();
       setVarianceSuccess("Dispatch variance approved and locked.");
@@ -109,7 +109,7 @@ export default function DispatchWorkbenchPage({
       setIsApproveVarianceOpen(false);
       fetchDispatch();
     } catch (err: any) {
-      setVarianceError(err?.data?.message || err?.message || "Failed to approve variance");
+      setVarianceError(err?.data?.message || err?.message ||"Failed to approve variance");
     } finally {
       setIsApprovingVariance(false);
     }
@@ -131,13 +131,13 @@ export default function DispatchWorkbenchPage({
               </span>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Trip Date: {format(new Date(dispatch.tripDate), "PPP")} • Origin: {dispatch.warehouseId?.name}
+              Trip Date: {format(new Date(dispatch.tripDate),"PPP")} • Origin: {dispatch.warehouseId?.name}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          {dispatch.status === "READY_FOR_DISPATCH" && (
+          {dispatch.status ==="READY_FOR_DISPATCH" && (
             <button
               onClick={handleLoad}
               className="px-3.5 py-2 text-xs font-medium rounded-md bg-indigo-600 text-white hover:bg-indigo-700 flex items-center gap-1.5"
@@ -146,7 +146,7 @@ export default function DispatchWorkbenchPage({
             </button>
           )}
 
-          {dispatch.status === "LOADED" && (
+          {dispatch.status ==="LOADED" && (
             <button
               onClick={handleStart}
               className="px-3.5 py-2 text-xs font-medium rounded-md bg-amber-600 text-white hover:bg-amber-700 flex items-center gap-1.5"
@@ -155,7 +155,7 @@ export default function DispatchWorkbenchPage({
             </button>
           )}
 
-          {(dispatch.status === "DELIVERED" || dispatch.status === "PARTIALLY_DELIVERED") &&
+          {(dispatch.status ==="DELIVERED" || dispatch.status ==="PARTIALLY_DELIVERED") &&
             !dispatch.completedAt && (
               <button
                 onClick={() => setIsReconcileOpen(true)}
@@ -165,7 +165,7 @@ export default function DispatchWorkbenchPage({
               </button>
             )}
 
-          {dispatch.reconciliation?.varianceApprovalStatus === "pending_approval" &&
+          {dispatch.reconciliation?.varianceApprovalStatus ==="pending_approval" &&
             canApproveVariance && (
               <button
                 onClick={() => {
@@ -191,19 +191,19 @@ export default function DispatchWorkbenchPage({
         <div className="p-4 rounded-xl border bg-card">
           <span className="text-xs text-muted-foreground">Assigned Vehicle</span>
           <div className="font-semibold text-foreground mt-1">
-            {dispatch.vehicleNumber || "Unassigned"}
+            {dispatch.vehicleNumber ||"Unassigned"}
           </div>
           <p className="text-xs text-muted-foreground">
-            {dispatch.vehicleId?.modelName ? `${dispatch.vehicleId.modelName}` : "Standard Logistics Fleet"}
+            {dispatch.vehicleId?.modelName ? `${dispatch.vehicleId.modelName}` :"Standard Logistics Fleet"}
           </p>
         </div>
 
         <div className="p-4 rounded-xl border bg-card">
           <span className="text-xs text-muted-foreground">Assigned Deliveryman</span>
           <div className="font-semibold text-foreground mt-1">
-            {dispatch.deliverymanName || "Unassigned"}
+            {dispatch.deliverymanName ||"Unassigned"}
           </div>
-          <p className="text-xs text-muted-foreground">{dispatch.deliverymanPhone || "No contact info"}</p>
+          <p className="text-xs text-muted-foreground">{dispatch.deliverymanPhone ||"No contact info"}</p>
         </div>
 
         <div className="p-4 rounded-xl border bg-card">
@@ -235,7 +235,7 @@ export default function DispatchWorkbenchPage({
                   <span className="font-mono text-muted-foreground">({stop.orderNumber})</span>
                 </div>
                 <p className="text-muted-foreground text-[11px] pl-7">
-                  {stop.address || "Store delivery address"} • {stop.phone || "No phone"}
+                  {stop.address ||"Store delivery address"} • {stop.phone ||"No phone"}
                 </p>
               </div>
 
@@ -247,21 +247,21 @@ export default function DispatchWorkbenchPage({
 
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                    stop.status === "delivered"
-                      ? "bg-emerald-500/10 text-emerald-600 border-emerald-200"
-                      : stop.status === "partially_delivered"
-                      ? "bg-amber-500/10 text-amber-600 border-amber-200"
-                      : stop.status === "failed" || stop.status === "rejected"
-                      ? "bg-red-500/10 text-red-600 border-red-200"
-                      : "bg-muted text-muted-foreground"
+                    stop.status ==="delivered"
+                      ?"bg-emerald-500/10 text-emerald-600 border-emerald-200"
+                      : stop.status ==="partially_delivered"
+                      ?"bg-amber-500/10 text-amber-600 border-amber-200"
+                      : stop.status ==="failed" || stop.status ==="rejected"
+                      ?"bg-red-500/10 text-red-600 border-red-200"
+                      :"bg-muted text-muted-foreground"
                   }`}
                 >
                   {stop.status}
                 </span>
 
-                {(dispatch.status === "LOADED" ||
-                  dispatch.status === "IN_TRANSIT" ||
-                  dispatch.status === "PARTIALLY_DELIVERED") && (
+                {(dispatch.status ==="LOADED" ||
+                  dispatch.status ==="IN_TRANSIT" ||
+                  dispatch.status ==="PARTIALLY_DELIVERED") && (
                   <button
                     onClick={() => setActiveStop(stop)}
                     className="px-2.5 py-1 text-xs font-medium rounded-md border border-input bg-background hover:bg-muted"
@@ -290,20 +290,20 @@ export default function DispatchWorkbenchPage({
                 <div className="flex items-center justify-between">
                   <span className="font-mono font-bold uppercase text-primary">{p.proofType}</span>
                   <span className="text-[11px] text-muted-foreground">
-                    {p.capturedAt ? format(new Date(p.capturedAt), "PPp") : ""}
+                    {p.capturedAt ? format(new Date(p.capturedAt),"PPp") :""}
                   </span>
                 </div>
                 {p.gps && (
                   <div className="text-muted-foreground font-mono">
-                    {p.gps.quality === "exception"
+                    {p.gps.quality ==="exception"
                       ? `Exception: ${p.exceptionReason}`
-                      : `${Number(p.gps.latitude).toFixed(5)}, ${Number(p.gps.longitude).toFixed(5)} (±${p.gps.accuracyMeters ?? "?"}m)`}
+                      : `${Number(p.gps.latitude).toFixed(5)}, ${Number(p.gps.longitude).toFixed(5)} (±${p.gps.accuracyMeters ??"?"}m)`}
                   </div>
                 )}
-                {p.exceptionReason && p.proofType !== "gps" && (
+                {p.exceptionReason && p.proofType !=="gps" && (
                   <div className="text-amber-700">Reason: {p.exceptionReason}</div>
                 )}
-                {(p.proofType === "signature" || p.proofType === "photo") && !p.exceptionReason && (
+                {(p.proofType ==="signature" || p.proofType ==="photo") && !p.exceptionReason && (
                   <a
                     href={`/api/v1/delivery-man/proofs/${p._id}`}
                     target="_blank"
@@ -328,11 +328,11 @@ export default function DispatchWorkbenchPage({
               <h2 className="text-sm font-semibold text-foreground">
                 Trip Reconciliation &amp; Variance Approval
               </h2>
-              {dispatch.reconciliation.varianceApprovalStatus === "pending_approval" ? (
+              {dispatch.reconciliation.varianceApprovalStatus ==="pending_approval" ? (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-700 border border-amber-200">
                   <AlertTriangle className="w-3 h-3" /> Pending Approval
                 </span>
-              ) : dispatch.reconciliation.varianceApprovalStatus === "approved" ? (
+              ) : dispatch.reconciliation.varianceApprovalStatus ==="approved" ? (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-700 border border-emerald-200">
                   <CheckCircle className="w-3 h-3" /> Variance Approved
                 </span>
@@ -343,7 +343,7 @@ export default function DispatchWorkbenchPage({
               )}
             </div>
 
-            {dispatch.reconciliation.varianceApprovalStatus === "pending_approval" &&
+            {dispatch.reconciliation.varianceApprovalStatus ==="pending_approval" &&
               canApproveVariance && (
                 <button
                   onClick={() => {
@@ -370,13 +370,13 @@ export default function DispatchWorkbenchPage({
                 Dispatch: <span className="font-mono text-foreground">{dispatch.dispatchNumber}</span>
               </div>
               <div className="text-muted-foreground">
-                Dealership(s):{" "}
+                Dealership(s):{""}
                 {(dispatch.dealershipIds || [])
                   .map((d: any) => d?.name || String(d))
-                  .join(", ") || "N/A"}
+                  .join(",") ||"N/A"}
               </div>
-              <div className="text-muted-foreground">Driver: {dispatch.deliverymanName || "Unassigned"}</div>
-              <div className="text-muted-foreground">Vehicle: {dispatch.vehicleNumber || "Unassigned"}</div>
+              <div className="text-muted-foreground">Driver: {dispatch.deliverymanName ||"Unassigned"}</div>
+              <div className="text-muted-foreground">Vehicle: {dispatch.vehicleNumber ||"Unassigned"}</div>
             </div>
 
             <div className="space-y-1">
@@ -385,17 +385,17 @@ export default function DispatchWorkbenchPage({
                 Expected (Loaded): <strong className="text-foreground">{dispatch.reconciliation.totalLoadedQuantity}</strong>
               </div>
               <div className="text-muted-foreground">
-                Actual (Delivered / Ret / Dmg / Undeliv):{" "}
+                Actual (Delivered / Ret / Dmg / Undeliv):{""}
                 <strong className="text-foreground">
-                  {dispatch.reconciliation.totalDeliveredQuantity} /{" "}
-                  {dispatch.reconciliation.totalReturnedQuantity} /{" "}
-                  {dispatch.reconciliation.totalDamagedQuantity} /{" "}
+                  {dispatch.reconciliation.totalDeliveredQuantity} /{""}
+                  {dispatch.reconciliation.totalReturnedQuantity} /{""}
+                  {dispatch.reconciliation.totalDamagedQuantity} /{""}
                   {dispatch.reconciliation.totalUndeliveredQuantity}
                 </strong>
               </div>
               <div className="text-muted-foreground">
-                Stock Variance:{" "}
-                <strong className={dispatch.reconciliation.stockVariance !== 0 ? "text-red-600" : "text-emerald-600"}>
+                Stock Variance:{""}
+                <strong className={dispatch.reconciliation.stockVariance !== 0 ?"text-red-600" :"text-emerald-600"}>
                   {dispatch.reconciliation.stockVariance}
                 </strong>
               </div>
@@ -404,24 +404,24 @@ export default function DispatchWorkbenchPage({
             <div className="space-y-1">
               <div className="font-semibold text-foreground">Cash Reconciliation</div>
               <div className="text-muted-foreground">
-                Expected / Collected:{" "}
+                Expected / Collected:{""}
                 <strong className="font-mono text-foreground">
                   ৳{Number(dispatch.reconciliation.totalCashCollected || 0).toLocaleString()}
                 </strong>
               </div>
               <div className="text-muted-foreground">
-                Deposited:{" "}
+                Deposited:{""}
                 <strong className="font-mono text-foreground">
                   ৳{Number(dispatch.reconciliation.cashDeposited || 0).toLocaleString()}
                 </strong>
               </div>
               <div className="text-muted-foreground">
-                Cash Variance:{" "}
+                Cash Variance:{""}
                 <strong
                   className={`font-mono ${
                     Math.abs(Number(dispatch.reconciliation.cashDifference || 0)) > 0.01
-                      ? "text-red-600"
-                      : "text-emerald-600"
+                      ?"text-red-600"
+                      :"text-emerald-600"
                   }`}
                 >
                   ৳{Number(dispatch.reconciliation.cashDifference || 0).toLocaleString()}
@@ -435,10 +435,10 @@ export default function DispatchWorkbenchPage({
             <div className="px-4 pb-4 pt-2 border-t bg-muted/10 text-[11px] space-y-1.5">
               {dispatch.reconciliation.varianceApprovedBy && (
                 <div className="text-emerald-700 font-medium">
-                  Approved By: <span className="font-mono">{String(dispatch.reconciliation.varianceApprovedBy)}</span> •{" "}
+                  Approved By: <span className="font-mono">{String(dispatch.reconciliation.varianceApprovedBy)}</span> •{""}
                   {dispatch.reconciliation.varianceApprovedAt
-                    ? format(new Date(dispatch.reconciliation.varianceApprovedAt), "PPp")
-                    : ""}{" "}
+                    ? format(new Date(dispatch.reconciliation.varianceApprovedAt),"PPp")
+                    :""}{""}
                   • Reason: {dispatch.reconciliation.varianceApprovalReason || dispatch.reconciliation.notes}
                 </div>
               )}
@@ -450,11 +450,11 @@ export default function DispatchWorkbenchPage({
                   {(dispatch.reconciliation.varianceApprovalHistory || []).map((h: any, idx: number) => (
                     <div key={idx} className="text-muted-foreground flex flex-wrap gap-3">
                       <span className="font-mono uppercase text-foreground">{h.action}</span>
-                      <span>Actor: {String(h.actorId || "System")}</span>
+                      <span>Actor: {String(h.actorId ||"System")}</span>
                       <span>Cash Diff: ৳{Number(h.cashDifference || 0).toLocaleString()}</span>
                       <span>Stock Var: {h.stockVariance ?? 0}</span>
                       {h.reason && <span>Reason: {h.reason}</span>}
-                      <span>{h.timestamp ? format(new Date(h.timestamp), "PPp") : ""}</span>
+                      <span>{h.timestamp ? format(new Date(h.timestamp),"PPp") :""}</span>
                     </div>
                   ))}
                 </div>
@@ -508,13 +508,13 @@ export default function DispatchWorkbenchPage({
               )}
               <div className="p-3 rounded-lg bg-muted/30 border space-y-1">
                 <div>
-                  Cash Variance:{" "}
+                  Cash Variance:{""}
                   <strong className="font-mono text-red-600">
                     ৳{Number(dispatch.reconciliation?.cashDifference || 0).toLocaleString()}
                   </strong>
                 </div>
                 <div>
-                  Stock Variance:{" "}
+                  Stock Variance:{""}
                   <strong className="font-mono">
                     {dispatch.reconciliation?.stockVariance ?? 0}
                   </strong>
@@ -549,7 +549,7 @@ export default function DispatchWorkbenchPage({
                   disabled={isApprovingVariance}
                   className="px-3.5 py-2 rounded-md bg-amber-600 text-white text-xs font-medium hover:bg-amber-700 disabled:opacity-50"
                 >
-                  {isApprovingVariance ? "Approving..." : "Confirm & Approve Variance"}
+                  {isApprovingVariance ?"Approving..." :"Confirm & Approve Variance"}
                 </button>
               </div>
             </form>

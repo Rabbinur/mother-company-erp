@@ -77,7 +77,7 @@ export function WarehouseOperationsSection({ data }: Props) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Dispatch Staging & Loading */}
         <div className="p-4 rounded-xl border border-border bg-card space-y-3">
-          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          <h4 className="text-xs font-semibold text-muted-foreground">
             Dispatch Staging & Readiness Status
           </h4>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -102,7 +102,7 @@ export function WarehouseOperationsSection({ data }: Props) {
 
         {/* Transfers, Adjustments & Quarantined Batches */}
         <div className="p-4 rounded-xl border border-border bg-card space-y-3">
-          <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
+          <h4 className="text-xs font-semibold text-muted-foreground flex items-center justify-between">
             <span>Inventory Controls & Integrity</span>
             {data.dispatchesWithVarianceCount > 0 && (
               <span className="text-[10px] text-rose-600 font-bold flex items-center gap-1">

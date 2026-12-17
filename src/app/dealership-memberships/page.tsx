@@ -1,18 +1,18 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { Network, Plus, Search, AlertCircle, CheckCircle2 } from "lucide-react";
+import React, { useState, useMemo } from"react";
+import { Network, Plus, Search, AlertCircle, CheckCircle2 } from"lucide-react";
 import {
   MembershipTable,
   type DealershipMembershipItem,
-} from "@/components/dealership-memberships/MembershipTable";
+} from"@/components/dealership-memberships/MembershipTable";
 import {
   MembershipModal,
   type MembershipFormData,
   type UserOption,
   type DealershipOption,
   ROLES,
-} from "@/components/dealership-memberships/MembershipModal";
+} from"@/components/dealership-memberships/MembershipModal";
 import {
   useGetUsersQuery,
   useGetDealershipsQuery,
@@ -20,7 +20,7 @@ import {
   useCreateDealershipStaffMutation,
   useUpdateDealershipStaffMutation,
   useDeleteDealershipStaffMutation,
-} from "@/redux/services/customerApi";
+} from"@/redux/services/customerApi";
 
 export default function DealershipMembershipsPage() {
   const [search, setSearch] = useState("");
@@ -38,9 +38,9 @@ export default function DealershipMembershipsPage() {
   const { data: uRes } = useGetUsersQuery();
   const { data: dRes } = useGetDealershipsQuery({ limit: 100 });
   const { data: mRes, isLoading, isFetching } = useGetDealershipStaffQuery({
-    dealershipId: dealershipFilter !== "all" ? dealershipFilter : undefined,
-    role: roleFilter !== "all" ? roleFilter : undefined,
-    status: statusFilter !== "all" ? statusFilter : undefined,
+    dealershipId: dealershipFilter !=="all" ? dealershipFilter : undefined,
+    role: roleFilter !=="all" ? roleFilter : undefined,
+    status: statusFilter !=="all" ? statusFilter : undefined,
   });
 
   const [createStaff, { isLoading: creating }] = useCreateDealershipStaffMutation();
@@ -88,15 +88,15 @@ export default function DealershipMembershipsPage() {
           : await createStaff(payload as unknown as Record<string, unknown>).unwrap();
 
       if (!json.success) {
-        throw new Error(json.message || `Failed to ${isEditing ? "update" : "assign"} membership`);
+        throw new Error(json.message || `Failed to ${isEditing ?"update" :"assign"} membership`);
       }
 
-      setSuccess(`Dealership staff allocation ${isEditing ? "updated" : "assigned"} successfully`);
+      setSuccess(`Dealership staff allocation ${isEditing ?"updated" :"assigned"} successfully`);
       setModalOpen(false);
     } catch (err: unknown) {
       const msg =
         (err as { data?: { message?: string } })?.data?.message ||
-        (err instanceof Error ? err.message : "Error saving dealership membership");
+        (err instanceof Error ? err.message :"Error saving dealership membership");
       setError(msg);
     }
   };
@@ -111,14 +111,14 @@ export default function DealershipMembershipsPage() {
       setSuccess(null);
       const json = await deleteStaff(id).unwrap();
       if (!json.success) {
-        throw new Error(json.message || "Failed to revoke membership");
+        throw new Error(json.message ||"Failed to revoke membership");
       }
 
       setSuccess("Membership revoked successfully");
     } catch (err: unknown) {
       const msg =
         (err as { data?: { message?: string } })?.data?.message ||
-        (err instanceof Error ? err.message : "Error revoking membership");
+        (err instanceof Error ? err.message :"Error revoking membership");
       setError(msg);
     }
   };
@@ -127,10 +127,10 @@ export default function DealershipMembershipsPage() {
   const filteredMemberships = memberships.filter((m) => {
     if (!search) return true;
     const s = search.toLowerCase();
-    const uName = typeof m.userId === "object" && m.userId ? m.userId.name : "";
-    const uEmail = typeof m.userId === "object" && m.userId ? m.userId.email : "";
-    const dName = typeof m.dealershipId === "object" && m.dealershipId ? m.dealershipId.name : "";
-    const empId = m.employeeId || "";
+    const uName = typeof m.userId ==="object" && m.userId ? m.userId.name :"";
+    const uEmail = typeof m.userId ==="object" && m.userId ? m.userId.email :"";
+    const dName = typeof m.dealershipId ==="object" && m.dealershipId ? m.dealershipId.name :"";
+    const empId = m.employeeId ||"";
     return (
       uName.toLowerCase().includes(s) ||
       uEmail.toLowerCase().includes(s) ||

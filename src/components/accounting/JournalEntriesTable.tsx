@@ -45,7 +45,7 @@ export function JournalEntriesTable({
     <div className="space-y-3">
       {/* Filters Toolbar */}
       <div className="flex flex-wrap items-center gap-3 bg-card p-3 rounded-xl border border-border/50 text-xs">
-        <span className="font-semibold text-muted-foreground flex items-center gap-1 text-[11px] uppercase tracking-wider">
+        <span className="font-semibold text-muted-foreground flex items-center gap-1 text-[11px]">
           <Filter className="h-3 w-3" /> Filter Journals:
         </span>
         <select
@@ -103,7 +103,7 @@ export function JournalEntriesTable({
             return (
               <div
                 key={j._id}
-                className="rounded-xl border border-border/50 bg-card shadow-xs overflow-hidden transition-all"
+                className="rounded-xl border border-border/50 bg-card shadow-xs overflow-hidden transition-colors"
               >
                 {/* Journal Row Summary Header */}
                 <div
@@ -128,7 +128,7 @@ export function JournalEntriesTable({
                           {j.journalNumber || j.entryNumber}
                         </span>
                         <span
-                          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold  ${
                             j.status === "POSTED" && !j.reversedByJournalId
                               ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
                               : j.status === "REVERSED" || j.reversedByJournalId
@@ -193,7 +193,7 @@ export function JournalEntriesTable({
                 {isExpanded && (
                   <div className="border-t border-border/30 p-3 bg-card">
                     <table className="w-full text-xs">
-                      <thead className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/30 pb-1.5">
+                      <thead className="text-[10px] font-semibold text-muted-foreground border-b border-border/30 pb-1.5">
                         <tr>
                           <th className="text-left py-1.5 px-2">Account Title</th>
                           <th className="text-left py-1.5 px-2">Line Memo</th>

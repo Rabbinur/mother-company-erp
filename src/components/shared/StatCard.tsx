@@ -37,10 +37,10 @@ export const StatCard: React.FC<StatCardProps> = ({
 }) => {
   return (
     <div
-      className={`rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs transition-all hover:shadow-md ${className}`}
+      className={`rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs transition-colors hover:shadow-md ${className}`}
     >
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <span className="text-xs font-semibold text-slate-500">
           {title}
         </span>
         <div className={`rounded-lg border p-2.5 ${ACCENT_STYLES[accentColor]}`}>

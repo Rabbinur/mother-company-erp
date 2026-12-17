@@ -43,7 +43,7 @@ export function StockMovementTable({ movements, loading }: StockMovementTablePro
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 bg-slate-50/75 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <thead className="border-b border-slate-200 bg-slate-50/75 text-[11px] font-semibold text-slate-500">
             <tr>
               <th className="px-4 py-3">Movement #</th>
               <th className="px-4 py-3">Type</th>

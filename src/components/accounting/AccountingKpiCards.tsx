@@ -92,7 +92,7 @@ export function AccountingKpiCards({
               className="p-3.5 rounded-xl border border-border/50 bg-card text-card-foreground shadow-xs flex flex-col justify-between"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                <span className="text-[11px] font-semibold text-muted-foreground">
                   {c.title}
                 </span>
                 <div className={`p-1.5 rounded-md ${c.bg}`}>

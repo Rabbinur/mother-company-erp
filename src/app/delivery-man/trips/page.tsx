@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
-import Link from "next/link";
-import { MapPin, Truck, ChevronRight, Calendar } from "lucide-react";
-import { DeliveryManShell } from "@/components/delivery-man/DeliveryManShell";
-import { getCachedTrips } from "@/lib/pwa/delivery-indexeddb";
+import React, { useEffect, useState, useCallback } from"react";
+import Link from"next/link";
+import { MapPin, Truck, ChevronRight, Calendar } from"lucide-react";
+import { DeliveryManShell } from"@/components/delivery-man/DeliveryManShell";
+import { getCachedTrips } from"@/lib/pwa/delivery-indexeddb";
 
 export default function DeliveryManTripsPage() {
   const [trips, setTrips] = useState<any[]>([]);
@@ -13,8 +13,8 @@ export default function DeliveryManTripsPage() {
   const loadTrips = useCallback(async () => {
     setLoading(true);
     try {
-      if (typeof navigator !== "undefined" && navigator.onLine) {
-        const res = await fetch("/api/v1/delivery-man/trips", { credentials: "include" });
+      if (typeof navigator !=="undefined" && navigator.onLine) {
+        const res = await fetch("/api/v1/delivery-man/trips", { credentials:"include" });
         const json = await res.json();
         if (res.ok && json.success && Array.isArray(json.data)) {
           setTrips(json.data);
@@ -60,29 +60,29 @@ export default function DeliveryManTripsPage() {
                   {t.dispatchNumber}
                 </span>
                 <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-800">
-                  {String(t.status || "").replace(/_/g, " ")}
+                  {String(t.status ||"").replace(/_/g,"")}
                 </span>
               </div>
 
               <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
                 <span className="inline-flex items-center gap-1 font-medium text-slate-900">
-                  <MapPin className="w-3.5 h-3.5 text-blue-600" /> {t.deliveryArea || "General"}
+                  <MapPin className="w-3.5 h-3.5 text-blue-600" /> {t.deliveryArea ||"General"}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <Truck className="w-3.5 h-3.5" /> {t.vehicleNumber || "No Vehicle"}
+                  <Truck className="w-3.5 h-3.5" /> {t.vehicleNumber ||"No Vehicle"}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5" />{" "}
+                  <Calendar className="w-3.5 h-3.5" />{""}
                   {t.plannedDeliveryDate
                     ? new Date(t.plannedDeliveryDate).toLocaleDateString()
-                    : "Today"}
+                    :"Today"}
                 </span>
               </div>
 
               <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
                 <div className="text-slate-600">
-                  Stops: <strong className="text-slate-900">{t.completedStops ?? 0}</strong> /{" "}
-                  <strong className="text-slate-900">{t.totalStops ?? t.stops?.length ?? 0}</strong>{" "}
+                  Stops: <strong className="text-slate-900">{t.completedStops ?? 0}</strong> /{""}
+                  <strong className="text-slate-900">{t.totalStops ?? t.stops?.length ?? 0}</strong>{""}
                   ({t.pendingStops ?? 0} pending)
                 </div>
                 <span className="inline-flex items-center gap-1 font-semibold text-slate-900">

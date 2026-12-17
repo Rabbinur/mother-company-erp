@@ -1,21 +1,21 @@
 "use client";
 
-import React, { useState, useEffect, use } from "react";
-import { GrnHeader } from "@/components/grn/GrnHeader";
-import { GrnOcrStatusBanner } from "@/components/grn/GrnOcrStatusBanner";
-import { GrnDocumentUpload } from "@/components/grn/GrnDocumentUpload";
-import { GrnProductMatchingTable, GrnItemRow } from "@/components/grn/GrnProductMatchingTable";
-import { GrnPhysicalReceivingTable } from "@/components/grn/GrnPhysicalReceivingTable";
-import { GrnDiscountCostSummary } from "@/components/grn/GrnDiscountCostSummary";
-import { GrnConfirmationModal } from "@/components/grn/GrnConfirmationModal";
-import { ProductPickerModal } from "@/components/grn/ProductPickerModal";
-import { Save, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import React, { useState, useEffect, use } from"react";
+import { GrnHeader } from"@/components/grn/GrnHeader";
+import { GrnOcrStatusBanner } from"@/components/grn/GrnOcrStatusBanner";
+import { GrnDocumentUpload } from"@/components/grn/GrnDocumentUpload";
+import { GrnProductMatchingTable, GrnItemRow } from"@/components/grn/GrnProductMatchingTable";
+import { GrnPhysicalReceivingTable } from"@/components/grn/GrnPhysicalReceivingTable";
+import { GrnDiscountCostSummary } from"@/components/grn/GrnDiscountCostSummary";
+import { GrnConfirmationModal } from"@/components/grn/GrnConfirmationModal";
+import { ProductPickerModal } from"@/components/grn/ProductPickerModal";
+import { Save, CheckCircle2, AlertCircle, Loader2 } from"lucide-react";
 import {
   useGetGrnByIdQuery,
   useRunGrnOcrMutation,
   useUpdateGrnMutation,
   useConfirmGrnMutation,
-} from "@/redux/services/inventoryApi";
+} from"@/redux/services/inventoryApi";
 
 export default function GrnDetailPage({
   params,
@@ -25,7 +25,7 @@ export default function GrnDetailPage({
   const { id } = use(params);
   const [grn, setGrn] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"matching" | "receiving" | "costs">("matching");
+  const [activeTab, setActiveTab] = useState<"matching" |"receiving" |"costs">("matching");
 
   // Modal states
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
@@ -51,7 +51,7 @@ export default function GrnDetailPage({
     if (qError) {
       const msg = (qError as { data?: { error?: string; message?: string } })?.data?.error ||
         (qError as { data?: { message?: string } })?.data?.message ||
-        "Failed to fetch GRN";
+"Failed to fetch GRN";
       setError(msg);
     }
   }, [qError]);
@@ -74,7 +74,7 @@ export default function GrnDetailPage({
       matchedVariantName: selected.variantName,
       sku: selected.sku,
       barcode: selected.barcode,
-      matchStatus: "manual",
+      matchStatus:"manual",
       matchConfidence: 1.0,
       unitPurchasePrice: newItems[pickerItemIndex].unitPurchasePrice || selected.purchasePrice || 0,
     };
@@ -87,7 +87,7 @@ export default function GrnDetailPage({
       await runGrnOcr(id).unwrap();
       void fetchGrn();
     } catch (err: any) {
-      setError(err?.data?.error || err?.data?.message || err.message || "Failed to trigger OCR");
+      setError(err?.data?.error || err?.data?.message || err.message ||"Failed to trigger OCR");
     }
   };
 
@@ -108,7 +108,7 @@ export default function GrnDetailPage({
       }).unwrap();
       if (data.data) setGrn(data.data);
     } catch (err: any) {
-      setError(err?.data?.error || err?.data?.message || err.message || "Save error");
+      setError(err?.data?.error || err?.data?.message || err.message ||"Save error");
     }
   };
 
@@ -125,13 +125,13 @@ export default function GrnDetailPage({
     return <div className="p-8 text-center text-xs text-rose-500 font-mono">GRN not found or unauthorized.</div>;
   }
 
-  const isReadOnly = grn.status === "VERIFIED" || grn.status === "CANCELLED";
+  const isReadOnly = grn.status ==="VERIFIED" || grn.status ==="CANCELLED";
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
       <GrnHeader
         title={`GRN ${grn.grnNumber}`}
-        subtitle={`Supplier: ${grn.supplierId?.companyName || grn.supplierId?.name || "Direct"} • Challan: ${grn.challanNumber}`}
+        subtitle={`Supplier: ${grn.supplierId?.companyName || grn.supplierId?.name ||"Direct"} • Challan: ${grn.challanNumber}`}
         grnNumber={grn.grnNumber}
         status={grn.status}
         isDetailPage
@@ -140,7 +140,7 @@ export default function GrnDetailPage({
       />
 
       <GrnOcrStatusBanner
-        ocrStatus={grn.ocrStatus || "NOT_RUN"}
+        ocrStatus={grn.ocrStatus ||"NOT_RUN"}
         confidence={grn.ocrMetadata?.overallConfidence}
         provider={grn.ocrMetadata?.provider}
         onTriggerOcr={handleTriggerOcr}
@@ -166,9 +166,9 @@ export default function GrnDetailPage({
         <button
           onClick={() => setActiveTab("matching")}
           className={`py-2 px-3 border-b-2 transition-colors ${
-            activeTab === "matching"
-              ? "border-zinc-900 dark:border-zinc-100 text-zinc-900 dark:text-zinc-100 font-semibold"
-              : "border-transparent text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
+            activeTab ==="matching"
+              ?"border-zinc-900 dark:border-zinc-100 text-zinc-900 dark:text-zinc-100 font-semibold"
+              :"border-transparent text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
           }`}
         >
           1. Catalog Matching ({grn.items?.length || 0})
@@ -176,9 +176,9 @@ export default function GrnDetailPage({
         <button
           onClick={() => setActiveTab("receiving")}
           className={`py-2 px-3 border-b-2 transition-colors ${
-            activeTab === "receiving"
-              ? "border-zinc-900 dark:border-zinc-100 text-zinc-900 dark:text-zinc-100 font-semibold"
-              : "border-transparent text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
+            activeTab ==="receiving"
+              ?"border-zinc-900 dark:border-zinc-100 text-zinc-900 dark:text-zinc-100 font-semibold"
+              :"border-transparent text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
           }`}
         >
           2. Physical Receiving & Discrepancies
@@ -186,16 +186,16 @@ export default function GrnDetailPage({
         <button
           onClick={() => setActiveTab("costs")}
           className={`py-2 px-3 border-b-2 transition-colors ${
-            activeTab === "costs"
-              ? "border-zinc-900 dark:border-zinc-100 text-zinc-900 dark:text-zinc-100 font-semibold"
-              : "border-transparent text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
+            activeTab ==="costs"
+              ?"border-zinc-900 dark:border-zinc-100 text-zinc-900 dark:text-zinc-100 font-semibold"
+              :"border-transparent text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
           }`}
         >
           3. Discounts & Net Landed Cost
         </button>
       </div>
 
-      {activeTab === "matching" && (
+      {activeTab ==="matching" && (
         <GrnProductMatchingTable
           items={grn.items || []}
           canViewCost={grn.grossTotal !== undefined}
@@ -205,7 +205,7 @@ export default function GrnDetailPage({
         />
       )}
 
-      {activeTab === "receiving" && (
+      {activeTab ==="receiving" && (
         <GrnPhysicalReceivingTable
           items={grn.items || []}
           onItemChange={handleItemChange}
@@ -213,7 +213,7 @@ export default function GrnDetailPage({
         />
       )}
 
-      {activeTab === "costs" && (
+      {activeTab ==="costs" && (
         <GrnDiscountCostSummary
           grossTotal={grn.grossTotal || 0}
           totalLineDiscount={grn.totalLineDiscount || 0}
@@ -260,7 +260,7 @@ export default function GrnDetailPage({
         onConfirm={handleConfirmVerified}
         grnNumber={grn.grnNumber}
         challanNumber={grn.challanNumber}
-        warehouseName={grn.warehouseId?.name || "Warehouse"}
+        warehouseName={grn.warehouseId?.name ||"Warehouse"}
         items={grn.items || []}
         netInvoiceTotal={grn.netInvoiceTotal || 0}
         canViewCost={grn.grossTotal !== undefined}
@@ -271,7 +271,7 @@ export default function GrnDetailPage({
         isOpen={pickerItemIndex !== null}
         onClose={() => setPickerItemIndex(null)}
         onSelect={handleProductSelect}
-        initialQuery={pickerItemIndex !== null ? grn.items?.[pickerItemIndex]?.productName : ""}
+        initialQuery={pickerItemIndex !== null ? grn.items?.[pickerItemIndex]?.productName :""}
       />
     </div>
   );

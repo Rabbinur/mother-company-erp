@@ -235,7 +235,7 @@ export function SalesOrderFormModal({
           {/* Line Items */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider font-mono text-zinc-700 dark:text-zinc-300">Order Lines</span>
+              <span className="text-xs font-semibold font-mono text-zinc-700 dark:text-zinc-300">Order Lines</span>
               <button
                 type="button"
                 onClick={() => setItems([...items, { productId: "", variantId: "", quantity: 1, price: 0, available: 0 }])}

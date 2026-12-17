@@ -20,7 +20,7 @@ export function RulesConfigList({ rules, onToggleRule, loadingRuleKey }: RulesCo
 
         return (
           <div key={cat} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-            <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">{cat} Automation Rules</h3>
+            <h3 className="text-xs font-bold text-slate-500 mb-4">{cat} Automation Rules</h3>
             <div className="divide-y divide-slate-100">
               {catRules.map((rule) => (
                 <div key={rule.ruleKey} className="py-3 flex items-start justify-between gap-4 first:pt-0 last:pb-0">

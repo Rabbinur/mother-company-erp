@@ -1,18 +1,18 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { InventoryHeader } from "@/components/inventory/InventoryHeader";
-import { InventoryKpiCards } from "@/components/inventory/InventoryKpiCards";
-import { InventoryTable, type BalanceItem } from "@/components/inventory/InventoryTable";
-import { StockMovementTable, type MovementItem } from "@/components/inventory/StockMovementTable";
-import { StockBatchTable, type BatchItem } from "@/components/inventory/StockBatchTable";
-import { StockAdjustmentModal } from "@/components/inventory/StockAdjustmentModal";
-import { StockTransferModal } from "@/components/inventory/StockTransferModal";
-import { useGetDealershipsQuery } from "@/redux/services/customerApi";
-import { useGetInventoryQuery, useGetWarehousesQuery } from "@/redux/services/inventoryApi";
+import React, { useState, useMemo } from"react";
+import { InventoryHeader } from"@/components/inventory/InventoryHeader";
+import { InventoryKpiCards } from"@/components/inventory/InventoryKpiCards";
+import { InventoryTable, type BalanceItem } from"@/components/inventory/InventoryTable";
+import { StockMovementTable, type MovementItem } from"@/components/inventory/StockMovementTable";
+import { StockBatchTable, type BatchItem } from"@/components/inventory/StockBatchTable";
+import { StockAdjustmentModal } from"@/components/inventory/StockAdjustmentModal";
+import { StockTransferModal } from"@/components/inventory/StockTransferModal";
+import { useGetDealershipsQuery } from"@/redux/services/customerApi";
+import { useGetInventoryQuery, useGetWarehousesQuery } from"@/redux/services/inventoryApi";
 
 export default function InventoryPage() {
-  const [tab, setTab] = useState<"balances" | "movements" | "batches">("balances");
+  const [tab, setTab] = useState<"balances" |"movements" |"batches">("balances");
   const [selectedDealership, setSelectedDealership] = useState("");
   const [selectedWarehouse, setSelectedWarehouse] = useState("");
   const [search, setSearch] = useState("");
@@ -47,9 +47,9 @@ export default function InventoryPage() {
     [invRes]
   );
 
-  const balances = tab === "balances" ? (rows as BalanceItem[]) : [];
-  const movements = tab === "movements" ? (rows as MovementItem[]) : [];
-  const batches = tab === "batches" ? (rows as BatchItem[]) : [];
+  const balances = tab ==="balances" ? (rows as BalanceItem[]) : [];
+  const movements = tab ==="movements" ? (rows as MovementItem[]) : [];
+  const batches = tab ==="batches" ? (rows as BatchItem[]) : [];
   const loading = isLoading || isFetching;
 
   // Compute live KPIs
@@ -85,9 +85,9 @@ export default function InventoryPage() {
         <button
           onClick={() => setTab("balances")}
           className={`px-4 py-2 text-xs font-semibold border-b-2 transition-colors ${
-            tab === "balances"
-              ? "border-primary text-primary"
-              : "border-transparent text-slate-500 hover:text-slate-700"
+            tab ==="balances"
+              ?"border-primary text-primary"
+              :"border-transparent text-slate-500 hover:text-slate-700"
           }`}
         >
           Stock Balances
@@ -95,9 +95,9 @@ export default function InventoryPage() {
         <button
           onClick={() => setTab("batches")}
           className={`px-4 py-2 text-xs font-semibold border-b-2 transition-colors ${
-            tab === "batches"
-              ? "border-primary text-primary"
-              : "border-transparent text-slate-500 hover:text-slate-700"
+            tab ==="batches"
+              ?"border-primary text-primary"
+              :"border-transparent text-slate-500 hover:text-slate-700"
           }`}
         >
           Batch & Landed Costs
@@ -105,18 +105,18 @@ export default function InventoryPage() {
         <button
           onClick={() => setTab("movements")}
           className={`px-4 py-2 text-xs font-semibold border-b-2 transition-colors ${
-            tab === "movements"
-              ? "border-primary text-primary"
-              : "border-transparent text-slate-500 hover:text-slate-700"
+            tab ==="movements"
+              ?"border-primary text-primary"
+              :"border-transparent text-slate-500 hover:text-slate-700"
           }`}
         >
           Movement Ledger
         </button>
       </div>
 
-      {tab === "balances" && <InventoryTable balances={balances} loading={loading} />}
-      {tab === "batches" && <StockBatchTable batches={batches} loading={loading} />}
-      {tab === "movements" && <StockMovementTable movements={movements} loading={loading} />}
+      {tab ==="balances" && <InventoryTable balances={balances} loading={loading} />}
+      {tab ==="batches" && <StockBatchTable batches={batches} loading={loading} />}
+      {tab ==="movements" && <StockMovementTable movements={movements} loading={loading} />}
 
       <StockAdjustmentModal
         isOpen={showAdjustModal}

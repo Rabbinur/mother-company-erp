@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { DeliveryHeader } from "@/components/delivery/DeliveryHeader";
-import { DispatchTable, type DispatchSummary } from "@/components/delivery/DispatchTable";
-import { CreateDispatchModal } from "@/components/delivery/CreateDispatchModal";
-import { useGetDispatchesQuery } from "@/redux/services/operationsApi";
+import React, { useState, useMemo } from"react";
+import { DeliveryHeader } from"@/components/delivery/DeliveryHeader";
+import { DispatchTable, type DispatchSummary } from"@/components/delivery/DispatchTable";
+import { CreateDispatchModal } from"@/components/delivery/CreateDispatchModal";
+import { useGetDispatchesQuery } from"@/redux/services/operationsApi";
 
 export default function DispatchesListPage() {
   const [statusFilter, setStatusFilter] = useState("");
@@ -28,18 +28,18 @@ export default function DispatchesListPage() {
       />
 
       <div className="flex items-center gap-2 mb-4">
-        {["", "READY_FOR_DISPATCH", "LOADED", "IN_TRANSIT", "DELIVERED", "PARTIALLY_DELIVERED", "CANCELLED"].map(
+        {["","READY_FOR_DISPATCH","LOADED","IN_TRANSIT","DELIVERED","PARTIALLY_DELIVERED","CANCELLED"].map(
           (st) => (
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
                 statusFilter === st
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+                  ?"bg-primary text-primary-foreground"
+                  :"bg-muted text-muted-foreground hover:bg-muted/80"
               }`}
             >
-              {st === "" ? "All Dispatches" : st.replace(/_/g, " ")}
+              {st ==="" ?"All Dispatches" : st.replace(/_/g,"")}
             </button>
           )
         )}

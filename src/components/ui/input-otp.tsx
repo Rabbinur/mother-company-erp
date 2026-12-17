@@ -41,7 +41,7 @@ const InputOTPSlot = React.forwardRef<
     <div
       ref={ref}
       className={cn(
-        "relative flex h-12 w-10 md:h-14 md:w-12 items-center justify-center border-y border-r border-slate-300 text-xl md:text-2xl font-bold shadow-xs transition-all first:rounded-l-xl first:border-l last:rounded-r-xl bg-white text-slate-800",
+        "relative flex h-12 w-10 md:h-14 md:w-12 items-center justify-center border-y border-r border-slate-300 text-xl md:text-2xl font-bold shadow-xs transition-colors first:rounded-l-xl first:border-l last:rounded-r-xl bg-white text-slate-800",
         isActive && "z-10 border-red-500 ring-2 ring-red-100",
         className
       )}

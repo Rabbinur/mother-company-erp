@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import React, { useState, useEffect, useCallback, useMemo } from"react";
+import Link from"next/link";
+import { useRouter } from"next/navigation";
 import {
   MapPin,
   Search,
@@ -15,8 +15,8 @@ import {
   Edit3,
   X,
   RefreshCw,
-} from "lucide-react";
-import { format } from "date-fns";
+} from"lucide-react";
+import { format } from"date-fns";
 
 interface PoolOrder {
   _id: string;
@@ -87,13 +87,13 @@ export default function OrderPlanningPage() {
     try {
       const sp = new URLSearchParams();
       sp.set("page", String(page));
-      sp.set("limit", "20");
-      sp.set("planningStatus", "eligible");
+      sp.set("limit","20");
+      sp.set("planningStatus","eligible");
       if (dealershipId) sp.set("dealershipId", dealershipId);
       if (deliveryArea) sp.set("deliveryArea", deliveryArea);
       if (source) sp.set("source", source);
       if (paymentStatus) sp.set("paymentStatus", paymentStatus);
-      if (stockAvailable !== "all") sp.set("stockAvailable", stockAvailable);
+      if (stockAvailable !=="all") sp.set("stockAvailable", stockAvailable);
       if (search.trim()) sp.set("search", search.trim());
       if (dateFrom) sp.set("dateFrom", dateFrom);
       if (dateTo) sp.set("dateTo", dateTo);
@@ -102,13 +102,13 @@ export default function OrderPlanningPage() {
       if (dealershipId) areaSp.set("dealershipId", dealershipId);
 
       const [poolRes, areaRes] = await Promise.all([
-        fetch(`/api/v1/delivery/order-planning?${sp.toString()}`, { credentials: "include" }),
-        fetch(`/api/v1/delivery/order-planning/areas?${areaSp.toString()}`, { credentials: "include" }),
+        fetch(`/api/v1/delivery/order-planning?${sp.toString()}`, { credentials:"include" }),
+        fetch(`/api/v1/delivery/order-planning/areas?${areaSp.toString()}`, { credentials:"include" }),
       ]);
       const poolJson = await poolRes.json();
       const areaJson = await areaRes.json();
       if (!poolRes.ok || !poolJson.success) {
-        throw new Error(poolJson.message || "Failed to fetch order pool");
+        throw new Error(poolJson.message ||"Failed to fetch order pool");
       }
       setOrders(poolJson.data?.orders || []);
       setTotalPages(poolJson.data?.pagination?.pages || 1);
@@ -116,7 +116,7 @@ export default function OrderPlanningPage() {
         setAreas(areaJson.data);
       }
     } catch (err: any) {
-      setError(err.message || "Failed to load order planning");
+      setError(err.message ||"Failed to load order planning");
     } finally {
       setLoading(false);
     }
@@ -127,7 +127,7 @@ export default function OrderPlanningPage() {
   }, [loadData]);
 
   useEffect(() => {
-    fetch("/api/v1/dealerships", { credentials: "include" })
+    fetch("/api/v1/dealerships", { credentials:"include" })
       .then((r) => r.json())
       .then((j) => {
         if (j.success && Array.isArray(j.data)) {
@@ -175,7 +175,7 @@ export default function OrderPlanningPage() {
   const handleProceedToCreateTrip = () => {
     if (selectedOrders.length === 0) return;
     const dlrSet = new Set(selectedOrders.map((o) => o.dealership?._id).filter(Boolean));
-    const areaSet = new Set(selectedOrders.map((o) => (o.deliveryArea || "").toLowerCase()));
+    const areaSet = new Set(selectedOrders.map((o) => (o.deliveryArea ||"").toLowerCase()));
     if (dlrSet.size > 1) {
       setError("Selected orders belong to multiple dealerships. Please select orders from one dealership.");
       return;
@@ -201,9 +201,9 @@ export default function OrderPlanningPage() {
     setError(null);
     try {
       const res = await fetch("/api/v1/delivery/order-planning/assign-area", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
+        method:"POST",
+        headers: {"Content-Type":"application/json" },
+        credentials:"include",
         body: JSON.stringify({
           orderId: areaModalOrder._id,
           deliveryArea: areaInput.trim(),
@@ -212,13 +212,13 @@ export default function OrderPlanningPage() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json.message || "Failed to assign delivery area");
+        throw new Error(json.message ||"Failed to assign delivery area");
       }
       setAreaModalOrder(null);
       setAreaInput("");
       await loadData();
     } catch (err: any) {
-      setError(err.message || "Area assignment failed");
+      setError(err.message ||"Area assignment failed");
     } finally {
       setSavingArea(false);
     }
@@ -257,7 +257,7 @@ export default function OrderPlanningPage() {
             disabled={loading}
             className="min-h-[44px] px-3 text-xs font-medium rounded-md border bg-background hover:bg-muted flex items-center gap-1.5"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} /> Refresh
+            <RefreshCw className={`w-4 h-4 ${loading ?"animate-spin" :""}`} /> Refresh
           </button>
         </div>
       </div>
@@ -277,7 +277,7 @@ export default function OrderPlanningPage() {
             setPage(1);
           }}
           className={`p-3 rounded-xl border text-left transition-colors min-h-[72px] ${
-            deliveryArea === "" ? "border-primary bg-primary/5" : "bg-card hover:bg-muted/40"
+            deliveryArea ==="" ?"border-primary bg-primary/5" :"bg-card hover:bg-muted/40"
           }`}
         >
           <div className="text-xs text-muted-foreground">All Areas</div>
@@ -295,7 +295,7 @@ export default function OrderPlanningPage() {
               setPage(1);
             }}
             className={`p-3 rounded-xl border text-left transition-colors min-h-[72px] ${
-              deliveryArea === a.areaKey ? "border-primary bg-primary/5" : "bg-card hover:bg-muted/40"
+              deliveryArea === a.areaKey ?"border-primary bg-primary/5" :"bg-card hover:bg-muted/40"
             }`}
           >
             <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
@@ -310,7 +310,7 @@ export default function OrderPlanningPage() {
       </div>
 
       {/* Filters */}
-      <div className={`${showMobileFilters ? "grid" : "hidden md:grid"} grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 p-4 rounded-xl border bg-card`}>
+      <div className={`${showMobileFilters ?"grid" :"hidden md:grid"} grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 p-4 rounded-xl border bg-card`}>
         <div className="relative lg:col-span-2">
           <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-3.5" />
           <input
@@ -420,9 +420,9 @@ export default function OrderPlanningPage() {
             Clear ({selectedTotals.count})
           </button>
           <span className="text-muted-foreground">
-            Selected: <strong className="text-foreground">{selectedTotals.count}</strong> orders •{" "}
-            <strong className="text-foreground">{selectedTotals.customerCount}</strong> customers •{" "}
-            <strong className="text-foreground">{selectedTotals.qty}</strong> units •{" "}
+            Selected: <strong className="text-foreground">{selectedTotals.count}</strong> orders •{""}
+            <strong className="text-foreground">{selectedTotals.customerCount}</strong> customers •{""}
+            <strong className="text-foreground">{selectedTotals.qty}</strong> units •{""}
             <strong className="font-mono text-foreground">৳{selectedTotals.value.toLocaleString()}</strong>
           </span>
         </div>
@@ -489,15 +489,15 @@ export default function OrderPlanningPage() {
                       <td className="p-3">
                         <div className="font-mono font-semibold text-foreground">{ord.orderNumber}</div>
                         <div className="text-[11px] text-muted-foreground">
-                          {ord.orderDate ? format(new Date(ord.orderDate), "PP") : ""} • {ord.source}
+                          {ord.orderDate ? format(new Date(ord.orderDate),"PP") :""} • {ord.source}
                         </div>
                       </td>
                       <td className="p-3">
                         <div className="font-medium text-foreground">
-                          {ord.customer?.shopName || ord.customer?.name || "N/A"}
+                          {ord.customer?.shopName || ord.customer?.name ||"N/A"}
                         </div>
                         <div className="text-[11px] text-muted-foreground truncate max-w-[200px]">
-                          {ord.customer?.address || "No address"}
+                          {ord.customer?.address ||"No address"}
                         </div>
                       </td>
                       <td className="p-3">
@@ -669,7 +669,7 @@ export default function OrderPlanningPage() {
                   disabled={savingArea}
                   className="min-h-[44px] px-4 rounded-md bg-primary text-primary-foreground font-medium"
                 >
-                  {savingArea ? "Saving..." : "Save Area"}
+                  {savingArea ?"Saving..." :"Save Area"}
                 </button>
               </div>
             </form>

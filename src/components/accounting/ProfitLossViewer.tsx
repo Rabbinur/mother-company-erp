@@ -38,7 +38,7 @@ export function ProfitLossViewer({ data, isLoading }: ProfitLossViewerProps) {
       <div className="space-y-3 text-xs font-mono">
         {/* Revenue Section */}
         <div className="bg-muted/30 p-3.5 rounded-lg space-y-1.5">
-          <span className="text-muted-foreground font-sans font-semibold text-[11px] uppercase tracking-wider block">
+          <span className="text-muted-foreground font-sans font-semibold text-[11px] block">
             Operating Revenues
           </span>
           <div className="flex justify-between py-1 border-b border-border/20">
@@ -61,7 +61,7 @@ export function ProfitLossViewer({ data, isLoading }: ProfitLossViewerProps) {
 
         {/* COGS Section */}
         <div className="bg-muted/30 p-3.5 rounded-lg space-y-1.5">
-          <span className="text-muted-foreground font-sans font-semibold text-[11px] uppercase tracking-wider block">
+          <span className="text-muted-foreground font-sans font-semibold text-[11px] block">
             Cost of Goods Sold (COGS)
           </span>
           <div className="flex justify-between py-1 font-bold text-amber-600 dark:text-amber-400">
@@ -76,7 +76,7 @@ export function ProfitLossViewer({ data, isLoading }: ProfitLossViewerProps) {
 
         {/* Operating Expenses Section */}
         <div className="bg-muted/30 p-3.5 rounded-lg space-y-1.5">
-          <span className="text-muted-foreground font-sans font-semibold text-[11px] uppercase tracking-wider block">
+          <span className="text-muted-foreground font-sans font-semibold text-[11px] block">
             Operating Expenses
           </span>
           {data.operatingExpenses?.map((e) => (

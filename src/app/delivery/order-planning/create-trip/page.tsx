@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, Truck, MapPin, CheckCircle2, AlertCircle } from "lucide-react";
+import React, { useState, useEffect } from"react";
+import Link from"next/link";
+import { useRouter } from"next/navigation";
+import { ArrowLeft, Truck, MapPin, CheckCircle2, AlertCircle } from"lucide-react";
 
 export default function CreateBulkTripPage() {
   const router = useRouter();
@@ -19,7 +19,7 @@ export default function CreateBulkTripPage() {
   const [drivers, setDrivers] = useState<any[]>([]);
   const [vehicles, setVehicles] = useState<any[]>([]);
   const [idempotencyKey] = useState(() =>
-    typeof crypto !== "undefined" && crypto.randomUUID
+    typeof crypto !=="undefined" && crypto.randomUUID
       ? `bulk_trip_${crypto.randomUUID()}`
       : `bulk_trip_${Date.now()}`
   );
@@ -44,10 +44,10 @@ export default function CreateBulkTripPage() {
     if (!dealershipId) return;
     const qs = `?dealershipId=${encodeURIComponent(dealershipId)}`;
     Promise.all([
-      fetch(`/api/v1/delivery/order-planning/drivers${qs}`, { credentials: "include" }).then((r) =>
+      fetch(`/api/v1/delivery/order-planning/drivers${qs}`, { credentials:"include" }).then((r) =>
         r.json()
       ),
-      fetch(`/api/v1/delivery/order-planning/vehicles${qs}`, { credentials: "include" }).then((r) =>
+      fetch(`/api/v1/delivery/order-planning/vehicles${qs}`, { credentials:"include" }).then((r) =>
         r.json()
       ),
     ])
@@ -68,9 +68,9 @@ export default function CreateBulkTripPage() {
     setError(null);
     try {
       const res = await fetch("/api/v1/delivery/dispatches/bulk-create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
+        method:"POST",
+        headers: {"Content-Type":"application/json" },
+        credentials:"include",
         body: JSON.stringify({
           dealershipId,
           deliveryArea,
@@ -84,12 +84,12 @@ export default function CreateBulkTripPage() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json.message || "Failed to create delivery trip");
+        throw new Error(json.message ||"Failed to create delivery trip");
       }
       sessionStorage.removeItem("area_planning_trip_draft");
       router.push(`/delivery/dispatches/${json.data._id}`);
     } catch (err: any) {
-      setError(err.message || "Bulk trip creation failed");
+      setError(err.message ||"Bulk trip creation failed");
     } finally {
       setSubmitting(false);
     }
@@ -110,7 +110,7 @@ export default function CreateBulkTripPage() {
         <div>
           <h1 className="text-xl font-bold text-foreground">Create Area-wise Delivery Trip</h1>
           <p className="text-xs text-muted-foreground">
-            Assign one delivery person and vehicle to all selected orders in {deliveryArea || "the area"}.
+            Assign one delivery person and vehicle to all selected orders in {deliveryArea ||"the area"}.
           </p>
         </div>
       </div>
@@ -168,8 +168,8 @@ export default function CreateBulkTripPage() {
                 <option value="">Select authorized driver...</option>
                 {drivers.map((d) => (
                   <option key={d._id} value={d._id} disabled={!d.isAvailable}>
-                    {d.name} {d.phone ? `(${d.phone})` : ""}{" "}
-                    {!d.isAvailable ? `[Busy: ${d.activeTripNumber}]` : ""}
+                    {d.name} {d.phone ? `(${d.phone})` :""}{""}
+                    {!d.isAvailable ? `[Busy: ${d.activeTripNumber}]` :""}
                   </option>
                 ))}
               </select>
@@ -186,8 +186,8 @@ export default function CreateBulkTripPage() {
                 <option value="">Select active vehicle...</option>
                 {vehicles.map((v) => (
                   <option key={v._id} value={v._id} disabled={!v.isAvailable}>
-                    {v.registrationNumber} ({v.vehicleType}){" "}
-                    {!v.isAvailable ? `[Busy: ${v.activeTripNumber}]` : ""}
+                    {v.registrationNumber} ({v.vehicleType}){""}
+                    {!v.isAvailable ? `[Busy: ${v.activeTripNumber}]` :""}
                   </option>
                 ))}
               </select>
@@ -214,7 +214,7 @@ export default function CreateBulkTripPage() {
                 Selected Orders ({orders.length})
               </span>
               <span className="text-muted-foreground">
-                Total Qty: <strong className="text-foreground">{totalQty}</strong> • Total Value:{" "}
+                Total Qty: <strong className="text-foreground">{totalQty}</strong> • Total Value:{""}
                 <strong className="font-mono text-foreground">৳{totalValue.toLocaleString()}</strong>
               </span>
             </div>
@@ -248,7 +248,7 @@ export default function CreateBulkTripPage() {
               className="min-h-[44px] px-5 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50 flex items-center justify-center gap-2"
             >
               <CheckCircle2 className="w-4 h-4" />
-              {submitting ? "Creating Trip..." : "Confirm & Create Delivery Trip"}
+              {submitting ?"Creating Trip..." :"Confirm & Create Delivery Trip"}
             </button>
           </div>
         </form>

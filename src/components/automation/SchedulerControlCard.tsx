@@ -65,7 +65,7 @@ export function SchedulerControlCard({
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-black text-slate-900 tracking-tight">Scheduled Automation</h2>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black  ${
                     enabled ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700"
                   }`}
                 >

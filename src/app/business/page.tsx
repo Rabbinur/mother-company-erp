@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
-import { Building, AlertCircle, CheckCircle2 } from "lucide-react";
-import { LegalEntityGateBanner } from "@/components/business/LegalEntityGateBanner";
-import { BusinessProfileForm, type BusinessFormData } from "@/components/business/BusinessProfileForm";
-import { useGetBusinessQuery, useUpdateBusinessMutation } from "@/redux/services/customerApi";
+import React, { useState } from"react";
+import { Building, AlertCircle, CheckCircle2 } from"lucide-react";
+import { LegalEntityGateBanner } from"@/components/business/LegalEntityGateBanner";
+import { BusinessProfileForm, type BusinessFormData } from"@/components/business/BusinessProfileForm";
+import { useGetBusinessQuery, useUpdateBusinessMutation } from"@/redux/services/customerApi";
 
 interface BusinessProfile {
   _id: string;
@@ -13,7 +13,7 @@ interface BusinessProfile {
   legalName?: string;
   currency: string;
   timezone: string;
-  status: "active" | "inactive" | "suspended";
+  status:"active" |"inactive" |"suspended";
   email?: string;
   phone?: string;
   website?: string;
@@ -41,14 +41,14 @@ export default function BusinessSettingsPage() {
 
       const json = await updateBusiness(formData as unknown as Record<string, unknown>).unwrap();
       if (!json.success) {
-        throw new Error(json.message || "Failed to update business profile");
+        throw new Error(json.message ||"Failed to update business profile");
       }
 
       setSuccess("Business profile updated successfully");
     } catch (err: unknown) {
       const msg =
         (err as { data?: { message?: string } })?.data?.message ||
-        (err instanceof Error ? err.message : "Error updating business details");
+        (err instanceof Error ? err.message :"Error updating business details");
       setError(msg);
     }
   };
@@ -77,9 +77,9 @@ export default function BusinessSettingsPage() {
         <div className="flex items-center gap-2">
           <span
             className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
-              business?.status === "active"
-                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
-                : "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+              business?.status ==="active"
+                ?"bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                :"bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
             }`}
           >
             Status: {business?.status?.toUpperCase()}

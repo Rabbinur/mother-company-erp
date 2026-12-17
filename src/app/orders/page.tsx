@@ -270,7 +270,7 @@ export default function OrdersPage() {
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50/75 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <thead className="border-b border-slate-200 bg-slate-50/75 text-[11px] font-semibold text-slate-500">
               <tr>
                 <th className="px-5 py-3.5">Order Number</th>
                 <th className="px-4 py-3.5">Retailer / Customer</th>
@@ -557,7 +557,7 @@ export default function OrdersPage() {
 
             {/* Bill To */}
             <div className="my-6 rounded-lg bg-slate-50 p-4 text-xs">
-              <span className="font-bold text-slate-500 uppercase text-[10px] tracking-wider block mb-1">
+              <span className="font-bold text-slate-500 uppercase text-[10px] block mb-1">
                 Billed To (Retailer / Customer):
               </span>
               <p className="text-sm font-bold text-slate-900">{printOrder.customerId?.shopName}</p>

@@ -153,7 +153,7 @@ export function CreateJournalModal({
           {/* Dynamic Lines */}
           <div className="space-y-2">
             <div className="flex justify-between items-center">
-              <span className="font-bold text-muted-foreground uppercase tracking-wider text-[10px]">
+              <span className="font-bold text-muted-foreground text-[10px]">
                 Double-Entry Lines (Min 2)
               </span>
               <button

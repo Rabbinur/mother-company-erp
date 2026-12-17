@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
-import Link from "next/link";
-import { ArrowLeft, RefreshCw, CheckCircle2, AlertTriangle, DollarSign, Package } from "lucide-react";
+import React, { useState, useEffect, useMemo } from"react";
+import Link from"next/link";
+import { ArrowLeft, RefreshCw, CheckCircle2, AlertTriangle, DollarSign, Package } from"lucide-react";
 import {
   useGetDeliveryMenQuery,
   useGetDeliveryReconciliationQuery,
-} from "@/redux/services/operationsApi";
+} from"@/redux/services/operationsApi";
 
 export default function DailyStockReconciliationPage() {
   const [selectedDriver, setSelectedDriver] = useState("");
@@ -56,7 +56,7 @@ export default function DailyStockReconciliationPage() {
           disabled={isLoading}
           className="p-2 rounded-md border bg-background hover:bg-muted"
         >
-          <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`w-4 h-4 ${isLoading ?"animate-spin" :""}`} />
         </button>
       </div>
 
@@ -73,7 +73,7 @@ export default function DailyStockReconciliationPage() {
           >
             {deliverymen.map((d) => (
               <option key={d._id} value={d._id}>
-                {d.name} {d.phone ? `(${d.phone})` : ""}
+                {d.name} {d.phone ? `(${d.phone})` :""}
               </option>
             ))}
           </select>
@@ -104,11 +104,11 @@ export default function DailyStockReconciliationPage() {
               <span
                 className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
                   sheet.isStockBalanced
-                    ? "bg-emerald-500/10 text-emerald-600"
-                    : "bg-red-500/10 text-red-600"
+                    ?"bg-emerald-500/10 text-emerald-600"
+                    :"bg-red-500/10 text-red-600"
                 }`}
               >
-                {sheet.isStockBalanced ? "Stock Balanced" : `Variance: ${sheet.stockVariance} units`}
+                {sheet.isStockBalanced ?"Stock Balanced" : `Variance: ${sheet.stockVariance} units`}
               </span>
             </div>
 
@@ -181,14 +181,14 @@ export default function DailyStockReconciliationPage() {
                 <div
                   className={`text-lg font-bold font-mono mt-1 ${
                     sheet.cashDifference === 0
-                      ? "text-emerald-600"
+                      ?"text-emerald-600"
                       : sheet.cashDifference < 0
-                      ? "text-red-600"
-                      : "text-blue-600"
+                      ?"text-red-600"
+                      :"text-blue-600"
                   }`}
                 >
                   {sheet.cashDifference === 0
-                    ? "৳0 (Reconciled)"
+                    ?"৳0 (Reconciled)"
                     : `৳${(sheet.cashDifference || 0).toLocaleString()}`}
                 </div>
               </div>

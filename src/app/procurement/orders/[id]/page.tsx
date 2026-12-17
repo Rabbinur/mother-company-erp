@@ -154,7 +154,7 @@ export default function PurchaseOrderDetailPage() {
             <span className="text-xs text-zinc-500">{progressPct}%</span>
           </div>
           <div className="w-full h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
-            <div className="h-full bg-emerald-500 transition-all" style={{ width: `${progressPct}%` }} />
+            <div className="h-full bg-emerald-500 transition-[width]" style={{ width: `${progressPct}%` }} />
           </div>
         </div>
       </div>
@@ -162,7 +162,7 @@ export default function PurchaseOrderDetailPage() {
       {/* Line Items Table */}
       <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden shadow-xs">
         <div className="p-4 border-b border-zinc-200 dark:border-zinc-800">
-          <h3 className="text-xs font-semibold uppercase tracking-wider font-mono text-zinc-700 dark:text-zinc-300">
+          <h3 className="text-xs font-semibold font-mono text-zinc-700 dark:text-zinc-300">
             Committed Line Items
           </h3>
         </div>
@@ -203,7 +203,7 @@ export default function PurchaseOrderDetailPage() {
       {/* Linked Goods Receipt Notes */}
       {order.grnIds && order.grnIds.length > 0 && (
         <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wider font-mono text-zinc-700 dark:text-zinc-300">
+          <h3 className="text-xs font-semibold font-mono text-zinc-700 dark:text-zinc-300">
             Linked Receiving Challans (GRNs)
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

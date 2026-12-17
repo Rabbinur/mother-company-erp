@@ -173,7 +173,7 @@ export function PurchaseOrderTable({
                           </div>
                           <div className="w-full h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
                             <div
-                              className="h-full bg-emerald-500 rounded-full transition-all"
+                              className="h-full bg-emerald-500 rounded-full transition-colors"
                               style={{ width: `${progressPct}%` }}
                             />
                           </div>

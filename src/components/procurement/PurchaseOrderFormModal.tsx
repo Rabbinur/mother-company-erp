@@ -147,7 +147,7 @@ export function PurchaseOrderFormModal({
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider font-mono">Order Items</span>
+              <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 font-mono">Order Items</span>
               <button
                 type="button"
                 onClick={() => setItems([...items, { productId: "", name: "", quantity: 1, unitPrice: 0 }])}

@@ -61,7 +61,7 @@ export function LedgerStatementViewer({
 
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="border-b border-border/40 bg-muted/40 text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+              <thead className="border-b border-border/40 bg-muted/40 text-[11px] text-muted-foreground font-semibold">
                 <tr>
                   <th className="py-2.5 px-3 text-left">Posting Date</th>
                   <th className="py-2.5 px-3 text-left">Journal #</th>

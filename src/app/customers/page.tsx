@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { Plus, Users, Building2, Phone, MapPin } from "lucide-react";
+import React, { useState, useMemo } from"react";
+import { Plus, Users, Building2, Phone, MapPin } from"lucide-react";
 import {
   PageHeader,
   DataTable,
@@ -14,9 +14,9 @@ import {
   Select,
   CurrencyDisplay,
   Pagination,
-} from "@/components/shared";
-import { useDataQuery } from "@/hooks/useDataQuery";
-import { useCreateCustomerMutation } from "@/redux/services/customerApi";
+} from"@/components/shared";
+import { useDataQuery } from"@/hooks/useDataQuery";
+import { useCreateCustomerMutation } from"@/redux/services/customerApi";
 
 interface CustomerItem {
   _id: string;
@@ -35,21 +35,21 @@ interface CustomerItem {
 }
 
 const DISTRICT_OPTIONS = [
-  { value: "", label: "All Districts" },
-  { value: "Dhaka", label: "Dhaka" },
-  { value: "Chittagong", label: "Chittagong" },
-  { value: "Sylhet", label: "Sylhet" },
-  { value: "Rajshahi", label: "Rajshahi" },
-  { value: "Khulna", label: "Khulna" },
-  { value: "Barisal", label: "Barisal" },
-  { value: "Rangpur", label: "Rangpur" },
-  { value: "Mymensingh", label: "Mymensingh" },
+  { value:"", label:"All Districts" },
+  { value:"Dhaka", label:"Dhaka" },
+  { value:"Chittagong", label:"Chittagong" },
+  { value:"Sylhet", label:"Sylhet" },
+  { value:"Rajshahi", label:"Rajshahi" },
+  { value:"Khulna", label:"Khulna" },
+  { value:"Barisal", label:"Barisal" },
+  { value:"Rangpur", label:"Rangpur" },
+  { value:"Mymensingh", label:"Mymensingh" },
 ];
 
 const TYPE_OPTIONS = [
-  { value: "retailer", label: "Retailer" },
-  { value: "wholesaler", label: "Wholesaler" },
-  { value: "distributor", label: "Distributor" },
+  { value:"retailer", label:"Retailer" },
+  { value:"wholesaler", label:"Wholesaler" },
+  { value:"distributor", label:"Distributor" },
 ];
 
 /**
@@ -61,12 +61,12 @@ export default function CustomersPage() {
 
   // Form State
   const [formData, setFormData] = useState({
-    shopName: "",
-    name: "",
-    phone: "",
-    district: "Dhaka",
-    customerType: "retailer",
-    creditLimit: "50000",
+    shopName:"",
+    name:"",
+    phone:"",
+    district:"Dhaka",
+    customerType:"retailer",
+    creditLimit:"50000",
   });
   const [createCustomer, { isLoading: saving }] = useCreateCustomerMutation();
   const [formError, setFormError] = useState("");
@@ -82,7 +82,7 @@ export default function CustomersPage() {
     setParams,
     refetch,
   } = useDataQuery<CustomerItem>({
-    url: "/api/v1/customers",
+    url:"/api/v1/customers",
     initialParams: { district: districtFilter },
   });
 
@@ -113,23 +113,23 @@ export default function CustomersPage() {
       }).unwrap();
 
       if (!json.success) {
-        throw new Error(json.message || "Failed to create retailer");
+        throw new Error(json.message ||"Failed to create retailer");
       }
 
       setShowCreateModal(false);
       setFormData({
-        shopName: "",
-        name: "",
-        phone: "",
-        district: "Dhaka",
-        customerType: "retailer",
-        creditLimit: "50000",
+        shopName:"",
+        name:"",
+        phone:"",
+        district:"Dhaka",
+        customerType:"retailer",
+        creditLimit:"50000",
       });
       await refetch();
     } catch (err: unknown) {
       const msg =
         (err as { data?: { message?: string } })?.data?.message ||
-        (err instanceof Error ? err.message : "Error creating customer");
+        (err instanceof Error ? err.message :"Error creating customer");
       setFormError(msg);
     }
   };
@@ -138,54 +138,54 @@ export default function CustomersPage() {
   const columns: ColumnDef<CustomerItem>[] = useMemo(
     () => [
       {
-        header: "Shop Name & Code",
+        header:"Shop Name & Code",
         cell: (c) => (
           <div>
             <div className="font-semibold text-slate-900">{c.shopName}</div>
-            <div className="text-[10px] text-slate-400 font-mono tracking-wider">
+            <div className="text-[10px] text-slate-400 font-mono">
               {c.customerCode}
             </div>
           </div>
         ),
       },
       {
-        header: "Owner / Contact",
-        accessorKey: "name",
+        header:"Owner / Contact",
+        accessorKey:"name",
       },
       {
-        header: "Phone Number",
+        header:"Phone Number",
         cell: (c) => <span className="font-mono text-slate-600">{c.phone}</span>,
       },
       {
-        header: "District",
+        header:"District",
         cell: (c) => (
           <span className="inline-flex items-center gap-1 text-slate-600">
             <MapPin className="h-3 w-3 text-slate-400" />
-            {c.district || "Dhaka"}
+            {c.district ||"Dhaka"}
           </span>
         ),
       },
       {
-        header: "Type",
+        header:"Type",
         cell: (c) => (
-          <span className="uppercase text-[10px] font-semibold tracking-wider text-slate-500">
+          <span className="uppercase text-[10px] font-semibold text-slate-500">
             {c.customerType}
           </span>
         ),
       },
       {
-        header: "Credit Limit",
-        align: "right",
+        header:"Credit Limit",
+        align:"right",
         cell: (c) => <CurrencyDisplay amount={c.creditLimit} />,
       },
       {
-        header: "Current Receivable",
-        align: "right",
+        header:"Current Receivable",
+        align:"right",
         cell: (c) => <CurrencyDisplay amount={c.currentReceivable} colorScheme="receivable" />,
       },
       {
-        header: "Status",
-        align: "center",
+        header:"Status",
+        align:"center",
         cell: (c) => <StatusBadge status={c.status} />,
       },
     ],
@@ -267,7 +267,7 @@ export default function CustomersPage() {
               disabled={saving}
               className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-sky-600 transition-colors disabled:opacity-50"
             >
-              {saving ? "Registering..." : "Save Retailer"}
+              {saving ?"Registering..." :"Save Retailer"}
             </button>
           </>
         }
@@ -317,7 +317,7 @@ export default function CustomersPage() {
                 name="district"
                 value={formData.district}
                 onChange={handleFormChange}
-                options={DISTRICT_OPTIONS.filter((d) => d.value !== "")}
+                options={DISTRICT_OPTIONS.filter((d) => d.value !=="")}
               />
             </FormField>
 

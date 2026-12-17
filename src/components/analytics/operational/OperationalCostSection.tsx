@@ -62,7 +62,7 @@ export function OperationalCostSection({ data }: Props) {
 
       {/* Principal Reimbursement Claims Breakdown */}
       <div className="p-4 rounded-xl border border-border bg-card">
-        <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
+        <h4 className="text-xs font-semibold text-muted-foreground mb-3 flex items-center gap-2">
           <FileText className="w-3.5 h-3.5 text-primary" /> Principal Brand Reimbursement Tracking
         </h4>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

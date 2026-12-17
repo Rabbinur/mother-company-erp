@@ -42,7 +42,7 @@ export function GeneralOperationalReport({ data, dealershipName, startDate, endD
 
       {/* 1. Delivery Performance Summary */}
       <div className="mb-6 break-inside-avoid">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 border-b border-slate-300 pb-1.5 mb-2.5">
+        <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 border-b border-slate-300 pb-1.5 mb-2.5">
           1. Delivery Performance & Fulfillment Summary
         </h3>
         <div className="overflow-x-auto">
@@ -77,7 +77,7 @@ export function GeneralOperationalReport({ data, dealershipName, startDate, endD
 
       {/* 2. Warehouse Operations & Reconciliation Summary */}
       <div className="mb-6 break-inside-avoid">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 border-b border-slate-300 pb-1.5 mb-2.5">
+        <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 border-b border-slate-300 pb-1.5 mb-2.5">
           2. Warehouse Operations & Day-End Reconciliation Evidence
         </h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs mb-3">
@@ -102,7 +102,7 @@ export function GeneralOperationalReport({ data, dealershipName, startDate, endD
 
       {/* 3. Operational Costs Summary (Masked if Unauthorized) */}
       <div className="mb-6 break-inside-avoid">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 border-b border-slate-300 pb-1.5 mb-2.5">
+        <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 border-b border-slate-300 pb-1.5 mb-2.5">
           3. Operational Logistics Cost Summary
         </h3>
         {cost.totalDeliveryExpenses !== null ? (
@@ -134,7 +134,7 @@ export function GeneralOperationalReport({ data, dealershipName, startDate, endD
       {/* 4. Bottlenecks & Recommendations */}
       {recs.length > 0 && (
         <div className="break-inside-avoid">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 border-b border-slate-300 pb-1.5 mb-2.5">
+          <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 border-b border-slate-300 pb-1.5 mb-2.5">
             4. Operational Observations & Recommendations
           </h3>
           <ul className="space-y-1.5 text-xs">

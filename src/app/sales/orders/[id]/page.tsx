@@ -157,7 +157,7 @@ export default function SalesOrderDetailPage() {
       {/* Immutable Pricing Snapshot Table */}
       <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden shadow-xs">
         <div className="p-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wider font-mono text-zinc-700 dark:text-zinc-300">
+          <h3 className="text-xs font-semibold font-mono text-zinc-700 dark:text-zinc-300">
             Order Line Items & Pricing Snapshots
           </h3>
           <span className="text-[11px] text-zinc-500 font-mono">

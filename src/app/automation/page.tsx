@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
-import { Bell, AlertTriangle, Play, Settings, Activity, RefreshCw, ShieldAlert } from "lucide-react";
-import { AlertsList, RulesConfigList, ExecutionHistory, SchedulerControlCard } from "@/components/automation";
+import React, { useState } from"react";
+import { Bell, AlertTriangle, Play, Settings, Activity, RefreshCw, ShieldAlert } from"lucide-react";
+import { AlertsList, RulesConfigList, ExecutionHistory, SchedulerControlCard } from"@/components/automation";
 import {
   useGetAutomationEventsQuery,
   useGetAutomationRulesQuery,
@@ -12,15 +12,15 @@ import {
   useSaveAutomationSchedulerMutation,
   useAutomationEventActionMutation,
   useCreateAutomationRuleMutation,
-} from "@/redux/services/operationsApi";
+} from"@/redux/services/operationsApi";
 
 export default function AutomationDashboardPage() {
-  const [activeTab, setActiveTab] = useState<"alerts" | "rules" | "history">("alerts");
+  const [activeTab, setActiveTab] = useState<"alerts" |"rules" |"history">("alerts");
   const [loadingActionId, setLoadingActionId] = useState<string | null>(null);
   const [loadingRuleKey, setLoadingRuleKey] = useState<string | null>(null);
   const [dealershipId] = useState<string>("all");
 
-  const dParam = dealershipId !== "all" ? `&dealershipId=${dealershipId}` : "";
+  const dParam = dealershipId !=="all" ? `&dealershipId=${dealershipId}` :"";
   const { data: eventsRes, isLoading: eLoading, refetch: refetchEvents } = useGetAutomationEventsQuery(`status=OPEN${dParam}`);
   const { data: rulesRes, isLoading: rLoading, refetch: refetchRules } = useGetAutomationRulesQuery(dParam ? dParam.slice(1) : undefined);
   const { data: execRes, isLoading: exLoading, refetch: refetchExecs } = useGetAutomationRunStatusQuery();
@@ -68,7 +68,7 @@ export default function AutomationDashboardPage() {
     }
   };
 
-  const handleAction = async (eventId: string, action: "ACKNOWLEDGE" | "RESOLVE" | "DISMISS") => {
+  const handleAction = async (eventId: string, action:"ACKNOWLEDGE" |"RESOLVE" |"DISMISS") => {
     setLoadingActionId(eventId);
     try {
       await eventAction({ id: eventId, body: { action } }).unwrap();
@@ -83,14 +83,14 @@ export default function AutomationDashboardPage() {
       await updateRule({
         ruleKey,
         enabled,
-        dealershipId: dealershipId !== "all" ? dealershipId : undefined,
+        dealershipId: dealershipId !=="all" ? dealershipId : undefined,
       }).unwrap();
     } finally {
       setLoadingRuleKey(null);
     }
   };
 
-  const criticalCount = events.filter((e) => e.severity === "CRITICAL").length;
+  const criticalCount = events.filter((e) => e.severity ==="CRITICAL").length;
   const activeRulesCount = rules.filter((r) => r.enabled && r.isConfigured).length;
   const lastExec = executions.length > 0 ? executions[0] : null;
 
@@ -106,11 +106,11 @@ export default function AutomationDashboardPage() {
         </div>
         <div className="flex items-center gap-3">
           <button onClick={loadData} disabled={loading} className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 hover:bg-slate-50 transition shadow-xs" title="Refresh Data">
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin text-primary" : ""}`} />
+            <RefreshCw className={`h-4 w-4 ${loading ?"animate-spin text-primary" :""}`} />
           </button>
           <button onClick={handleEvaluateNow} disabled={evaluating} className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-primary/95 transition disabled:opacity-50">
-            <Play className={`h-3.5 w-3.5 ${evaluating ? "animate-spin" : ""}`} />
-            {evaluating ? "Evaluating Rules..." : "Evaluate Rules Now"}
+            <Play className={`h-3.5 w-3.5 ${evaluating ?"animate-spin" :""}`} />
+            {evaluating ?"Evaluating Rules..." :"Evaluate Rules Now"}
           </button>
         </div>
       </div>
@@ -147,19 +147,19 @@ export default function AutomationDashboardPage() {
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
           <span className="text-xs font-bold text-slate-400 block uppercase">Last Execution</span>
-          <span className="text-2xl font-black text-slate-900 mt-1 block">{lastExec ? lastExec.status : "Idle"}</span>
-          <span className="text-[11px] text-slate-500">{lastExec ? `${lastExec.eventsGenerated} alerts detected` : "No runs recorded"}</span>
+          <span className="text-2xl font-black text-slate-900 mt-1 block">{lastExec ? lastExec.status :"Idle"}</span>
+          <span className="text-[11px] text-slate-500">{lastExec ? `${lastExec.eventsGenerated} alerts detected` :"No runs recorded"}</span>
         </div>
       </div>
 
       <div className="flex border-b border-slate-200 text-xs font-bold">
-        <button onClick={() => setActiveTab("alerts")} className={`flex items-center gap-2 border-b-2 px-4 py-2.5 transition ${activeTab === "alerts" ? "border-primary text-primary" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
+        <button onClick={() => setActiveTab("alerts")} className={`flex items-center gap-2 border-b-2 px-4 py-2.5 transition ${activeTab ==="alerts" ?"border-primary text-primary" :"border-transparent text-slate-500 hover:text-slate-800"}`}>
           <AlertTriangle className="h-4 w-4" /> Active Alerts ({events.length})
         </button>
-        <button onClick={() => setActiveTab("rules")} className={`flex items-center gap-2 border-b-2 px-4 py-2.5 transition ${activeTab === "rules" ? "border-primary text-primary" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
+        <button onClick={() => setActiveTab("rules")} className={`flex items-center gap-2 border-b-2 px-4 py-2.5 transition ${activeTab ==="rules" ?"border-primary text-primary" :"border-transparent text-slate-500 hover:text-slate-800"}`}>
           <Settings className="h-4 w-4" /> Rule Catalog & Configuration ({rules.length})
         </button>
-        <button onClick={() => setActiveTab("history")} className={`flex items-center gap-2 border-b-2 px-4 py-2.5 transition ${activeTab === "history" ? "border-primary text-primary" : "border-transparent text-slate-500 hover:text-slate-800"}`}>
+        <button onClick={() => setActiveTab("history")} className={`flex items-center gap-2 border-b-2 px-4 py-2.5 transition ${activeTab ==="history" ?"border-primary text-primary" :"border-transparent text-slate-500 hover:text-slate-800"}`}>
           <Activity className="h-4 w-4" /> Execution Logs
         </button>
       </div>
@@ -168,9 +168,9 @@ export default function AutomationDashboardPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-xs text-slate-400">Loading automation dashboard...</div>
       ) : (
         <div>
-          {activeTab === "alerts" && <AlertsList events={events} onAction={handleAction} loadingActionId={loadingActionId} />}
-          {activeTab === "rules" && <RulesConfigList rules={rules} onToggleRule={handleToggleRule} loadingRuleKey={loadingRuleKey} />}
-          {activeTab === "history" && <ExecutionHistory executions={executions} />}
+          {activeTab ==="alerts" && <AlertsList events={events} onAction={handleAction} loadingActionId={loadingActionId} />}
+          {activeTab ==="rules" && <RulesConfigList rules={rules} onToggleRule={handleToggleRule} loadingRuleKey={loadingRuleKey} />}
+          {activeTab ==="history" && <ExecutionHistory executions={executions} />}
         </div>
       )}
     </div>

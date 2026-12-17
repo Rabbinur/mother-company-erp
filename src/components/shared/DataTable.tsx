@@ -51,12 +51,12 @@ export function DataTable<T>({
 
   return (
     <div
-      className={`overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xs transition-all ${className}`}
+      className={`overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xs transition-colors ${className}`}
     >
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-xs">
           {/* Table Header */}
-          <thead className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <thead className="border-b border-slate-200/80 bg-slate-50/75 text-[11px] font-semibold text-slate-500">
             <tr>
               {columns.map((col, idx) => (
                 <th

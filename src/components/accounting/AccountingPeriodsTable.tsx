@@ -23,7 +23,7 @@ export function AccountingPeriodsTable({
       <div className="rounded-xl border border-border/50 bg-card shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-border/40 bg-muted/40 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <thead className="border-b border-border/40 bg-muted/40 text-[11px] font-semibold text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">Period Name</th>
                 <th className="px-4 py-3">Start Date</th>

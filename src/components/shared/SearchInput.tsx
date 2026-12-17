@@ -50,7 +50,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
         value={innerVal}
         onChange={(e) => setInnerVal(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-slate-200 bg-slate-50/75 py-2 pl-9 pr-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-hidden transition-all shadow-2xs"
+        className="w-full rounded-lg border border-slate-200 bg-slate-50/75 py-2 pl-9 pr-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-hidden transition-colors shadow-2xs"
       />
       {innerVal && (
         <button

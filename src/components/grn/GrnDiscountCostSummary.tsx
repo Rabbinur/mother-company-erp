@@ -55,7 +55,7 @@ export function GrnDiscountCostSummary({
     <div className="rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 mb-6">
       <div className="flex items-center justify-between pb-3 border-b border-zinc-200 dark:border-zinc-800 mb-4">
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-900 dark:text-zinc-100">
+          <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
             Commercial Terms, Discounts & Net Landed Cost
           </h3>
           <p className="text-xs text-zinc-700 dark:text-zinc-300">

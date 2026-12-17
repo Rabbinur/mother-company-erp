@@ -1,9 +1,9 @@
-import React from "react";
-import { CompleteCustomerProfile } from "@/components/customers/CompleteCustomerProfile";
+import React from"react";
+import { CompleteCustomerProfile } from"@/components/customers/CompleteCustomerProfile";
 
 export const metadata = {
-  title: "Customer Profile | Mother Company ERP",
-  description: "Unified customer details, isolated dealership accounts, order and payment history",
+  title:"Customer Profile | Mother Company ERP",
+  description:"Unified customer details, isolated dealership accounts, order and payment history",
 };
 
 export default async function CustomerDetailPage({

@@ -82,7 +82,7 @@ export function DeliveryPerformanceSection({ data }: Props) {
 
       {/* Cargo Quantities */}
       <div className="p-4 rounded-xl border border-border bg-card">
-        <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+        <h4 className="text-xs font-semibold text-muted-foreground mb-3">
           Physical Cargo Volume Distribution (Units)
         </h4>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 text-center">

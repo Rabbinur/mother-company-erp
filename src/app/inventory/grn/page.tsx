@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { GrnHeader } from "@/components/grn/GrnHeader";
-import { GrnHistoryTable, GrnSummary } from "@/components/grn/GrnHistoryTable";
-import { Search, Filter } from "lucide-react";
-import { useGetGrnsQuery } from "@/redux/services/inventoryApi";
+import React, { useState, useMemo } from"react";
+import { GrnHeader } from"@/components/grn/GrnHeader";
+import { GrnHistoryTable, GrnSummary } from"@/components/grn/GrnHistoryTable";
+import { Search, Filter } from"lucide-react";
+import { useGetGrnsQuery } from"@/redux/services/inventoryApi";
 
 export default function GrnListPage() {
   const [statusFilter, setStatusFilter] = useState("");

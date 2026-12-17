@@ -116,7 +116,7 @@ export default function VendorsPage() {
         cell: (v) => (
           <div>
             <div className="font-semibold text-slate-900">{v.companyName}</div>
-            <div className="text-[10px] text-slate-400 font-mono tracking-wider">
+            <div className="text-[10px] text-slate-400 font-mono">
               {v.vendorCode || v._id.substring(v._id.length - 8).toUpperCase()}
             </div>
           </div>

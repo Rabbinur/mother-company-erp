@@ -73,7 +73,7 @@ export function DeliveryPrintReport({ data, dealershipName, startDate, endDate }
 
       {/* Dispatches & Stop Log Table */}
       <div className="space-y-4">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 border-b border-slate-300 pb-1.5">
+        <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 border-b border-slate-300 pb-1.5">
           Dispatches & Stop-Level Delivery Outcomes ({trips.length} Dispatches)
         </h3>
 

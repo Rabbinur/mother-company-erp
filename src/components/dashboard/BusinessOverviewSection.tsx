@@ -35,7 +35,7 @@ export function BusinessOverviewSection({
         {/* Card 1: Gross Sales Volume */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-hover hover:border-slate-300">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-500">
               Gross Sales
             </span>
             <div className="rounded-lg bg-sky-50 p-2 text-primary">
@@ -67,7 +67,7 @@ export function BusinessOverviewSection({
         {/* Card 2: Net Sales */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-hover hover:border-slate-300">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-500">
               Net Sales
             </span>
             <div className="rounded-lg bg-indigo-50 p-2 text-indigo-600">
@@ -87,7 +87,7 @@ export function BusinessOverviewSection({
         {/* Card 3: Gross Profit */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-hover hover:border-slate-300">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-500">
               Gross Profit
             </span>
             <div className="rounded-lg bg-emerald-50 p-2 text-emerald-600">
@@ -112,7 +112,7 @@ export function BusinessOverviewSection({
         {/* Card 4: Net Profit */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-hover hover:border-slate-300">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-500">
               Net Profit
             </span>
             <div className="rounded-lg bg-teal-50 p-2 text-teal-600">
@@ -138,7 +138,7 @@ export function BusinessOverviewSection({
         {/* Card 5: Total Receivables (AR) */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-hover hover:border-slate-300">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-500">
               Customer Receivables
             </span>
             <div className="rounded-lg bg-amber-50 p-2 text-amber-600">
@@ -158,7 +158,7 @@ export function BusinessOverviewSection({
         {/* Card 6: Supplier Payables (AP) */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-hover hover:border-slate-300">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-500">
               Supplier Payables
             </span>
             <div className="rounded-lg bg-rose-50 p-2 text-rose-600">
@@ -178,7 +178,7 @@ export function BusinessOverviewSection({
         {/* Card 7: Central Inventory Valuation */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-hover hover:border-slate-300">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-500">
               Inventory Valuation
             </span>
             <div className="rounded-lg bg-purple-50 p-2 text-purple-600">
@@ -198,7 +198,7 @@ export function BusinessOverviewSection({
         {/* Card 8: Active Dealerships */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-hover hover:border-slate-300">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-500">
               Dealership Network
             </span>
             <div className="rounded-lg bg-blue-50 p-2 text-blue-600">

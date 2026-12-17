@@ -65,7 +65,7 @@ export default function ReportsPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-xs max-w-3xl mx-auto space-y-6">
           <div className="text-center border-b border-slate-200 pb-4">
             <h3 className="text-lg font-bold text-slate-900">MOTHER COMPANY ERP</h3>
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-1">
+            <p className="text-xs font-semibold text-slate-500 mt-1">
               Statement of Comprehensive Income (Profit & Loss)
             </p>
             <p className="text-[11px] text-slate-400 mt-0.5">All figures in Bangladesh Taka (৳ BDT)</p>
@@ -131,7 +131,7 @@ export default function ReportsPage() {
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50/75 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <thead className="border-b border-slate-200 bg-slate-50/75 text-[11px] font-semibold text-slate-500">
                 <tr>
                   <th className="px-5 py-3.5">Account Code</th>
                   <th className="px-4 py-3.5">Account Title</th>

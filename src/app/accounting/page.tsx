@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import React, { useState, useEffect, useMemo, useCallback } from"react";
+import { AlertCircle, CheckCircle2 } from"lucide-react";
 import {
   AccountingTab,
   FinancialReportType,
@@ -25,7 +25,7 @@ import {
   CreatePeriodModal,
   CreateAccountModal,
   ReverseJournalModal,
-} from "@/components/accounting";
+} from"@/components/accounting";
 import {
   useGetAccountsQuery,
   useGetJournalsQuery,
@@ -38,7 +38,7 @@ import {
   useReopenAccountingPeriodMutation,
   useCreateAccountMutation,
   useSubmitBankReconciliationMutation,
-} from "@/redux/services/financeApi";
+} from"@/redux/services/financeApi";
 
 export default function AccountingPage() {
   const [tab, setTab] = useState<AccountingTab>("overview");
@@ -63,9 +63,9 @@ export default function AccountingPage() {
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [reversalTarget, setReversalTarget] = useState<JournalEntryRow | null>(null);
 
-  const needAccounts = tab === "overview" || tab === "chart" || tab === "journals" || tab === "reports";
-  const needJournals = tab === "overview" || tab === "journals";
-  const needPeriods = tab === "overview" || tab === "periods";
+  const needAccounts = tab ==="overview" || tab ==="chart" || tab ==="journals" || tab ==="reports";
+  const needJournals = tab ==="overview" || tab ==="journals";
+  const needPeriods = tab ==="overview" || tab ==="periods";
 
   const { data: accRes, isLoading: accLoading, refetch: refetchAcc } = useGetAccountsQuery(undefined, { skip: !needAccounts });
   const { data: jRes, isLoading: jLoading, refetch: refetchJournals } = useGetJournalsQuery(undefined, { skip: !needJournals });
@@ -99,31 +99,31 @@ export default function AccountingPage() {
     try {
       const accId = currentAccountId || selectedLedgerAccountId;
 
-      if (reportType === "trial-balance" || tab === "overview") {
+      if (reportType ==="trial-balance" || tab ==="overview") {
         const json = await triggerReport("trial-balance").unwrap();
         if (json.success) setTrialBalance(json.data as TrialBalanceData);
       }
-      if (reportType === "profit-loss" || tab === "overview") {
+      if (reportType ==="profit-loss" || tab ==="overview") {
         const json = await triggerReport("profit-loss").unwrap();
         if (json.success) setProfitLoss(json.data as ProfitLossData);
       }
-      if (reportType === "balance-sheet" || tab === "overview") {
+      if (reportType ==="balance-sheet" || tab ==="overview") {
         const json = await triggerReport("balance-sheet").unwrap();
         if (json.success) setBalanceSheet(json.data as BalanceSheetData);
       }
-      if (reportType === "ledger" && accId) {
-        const json = await triggerReport({ reportName: "ledger", accountId: accId }).unwrap();
+      if (reportType ==="ledger" && accId) {
+        const json = await triggerReport({ reportName:"ledger", accountId: accId }).unwrap();
         if (json.success) setLedgerStatement(json.data as LedgerStatementData);
       }
-      if (reportType === "ar-aging" || tab === "reports") {
+      if (reportType ==="ar-aging" || tab ==="reports") {
         const json = await triggerReport("ar-aging").unwrap();
         if (json.success) setArAging(json.data as ArAgingReportResult);
       }
-      if (reportType === "ap-aging" || tab === "reports") {
+      if (reportType ==="ap-aging" || tab ==="reports") {
         const json = await triggerReport("ap-aging").unwrap();
         if (json.success) setApAging(json.data as ApAgingReportResult);
       }
-      if (reportType === "cash-bank-reconciliation" || tab === "reports") {
+      if (reportType ==="cash-bank-reconciliation" || tab ==="reports") {
         const json = await triggerReport("cash-bank-reconciliation").unwrap();
         if (json.success) setCashBankRec(json.data as CashBankReconciliationResult);
       }
@@ -140,7 +140,7 @@ export default function AccountingPage() {
   }, [accounts, selectedLedgerAccountId, fetchReports]);
 
   useEffect(() => {
-    if (tab === "reports" || tab === "overview") {
+    if (tab ==="reports" || tab ==="overview") {
       void fetchReports();
     }
   }, [tab, fetchReports]);
@@ -149,7 +149,7 @@ export default function AccountingPage() {
     if (needAccounts) void refetchAcc();
     if (needJournals) void refetchJournals();
     if (needPeriods) void refetchPeriods();
-    if (tab === "reports" || tab === "overview") await fetchReports();
+    if (tab ==="reports" || tab ==="overview") await fetchReports();
   };
 
   // KPI Metrics Calculation
@@ -162,13 +162,13 @@ export default function AccountingPage() {
 
     for (const acc of accounts) {
       const b = Number(acc.balance || 0);
-      const cat = acc.category || (acc.type ? acc.type.toUpperCase() : "ASSET");
-      if (cat === "ASSET") assets += b;
-      else if (cat === "LIABILITY") liabilities += b;
-      else if (cat === "EQUITY") equity += b;
-      else if (cat === "REVENUE") revenue += b;
-      else if (cat === "EXPENSE") expense += b;
-      else if (cat === "CONTRA_REVENUE") revenue -= b;
+      const cat = acc.category || (acc.type ? acc.type.toUpperCase() :"ASSET");
+      if (cat ==="ASSET") assets += b;
+      else if (cat ==="LIABILITY") liabilities += b;
+      else if (cat ==="EQUITY") equity += b;
+      else if (cat ==="REVENUE") revenue += b;
+      else if (cat ==="EXPENSE") expense += b;
+      else if (cat ==="CONTRA_REVENUE") revenue -= b;
     }
 
     const netProfit = revenue - expense;
@@ -180,7 +180,7 @@ export default function AccountingPage() {
     setMutating(true);
     try {
       const json = await createJournal(journalData).unwrap();
-      if (!json.success) throw new Error(json.message || "Failed to post journal entry");
+      if (!json.success) throw new Error(json.message ||"Failed to post journal entry");
       setSuccessMsg("Journal entry posted successfully!");
       void fetchData();
     } finally {
@@ -192,7 +192,7 @@ export default function AccountingPage() {
     setMutating(true);
     try {
       const json = await reverseJournal({ id: journalId, reason }).unwrap();
-      if (!json.success) throw new Error(json.message || "Failed to reverse journal entry");
+      if (!json.success) throw new Error(json.message ||"Failed to reverse journal entry");
       setSuccessMsg("Journal entry reversed successfully.");
       void fetchData();
     } finally {
@@ -204,7 +204,7 @@ export default function AccountingPage() {
     setMutating(true);
     try {
       const json = await createPeriod(periodData).unwrap();
-      if (!json.success) throw new Error(json.message || "Failed to create accounting period");
+      if (!json.success) throw new Error(json.message ||"Failed to create accounting period");
       setSuccessMsg("Accounting period created.");
       void fetchData();
     } finally {
@@ -219,7 +219,7 @@ export default function AccountingPage() {
     setMutating(true);
     try {
       const json = await closePeriod(periodId).unwrap();
-      if (!json.success) throw new Error(json.message || "Failed to close accounting period");
+      if (!json.success) throw new Error(json.message ||"Failed to close accounting period");
       setSuccessMsg("Accounting period closed.");
       void fetchData();
     } catch (err: any) {
@@ -233,7 +233,7 @@ export default function AccountingPage() {
     setMutating(true);
     try {
       const json = await reopenPeriod(periodId).unwrap();
-      if (!json.success) throw new Error(json.message || "Failed to reopen accounting period");
+      if (!json.success) throw new Error(json.message ||"Failed to reopen accounting period");
       setSuccessMsg("Accounting period reopened.");
       void fetchData();
     } catch (err: any) {
@@ -247,7 +247,7 @@ export default function AccountingPage() {
     setMutating(true);
     try {
       const json = await createAccount(accountData).unwrap();
-      if (!json.success) throw new Error(json.message || "Failed to create account");
+      if (!json.success) throw new Error(json.message ||"Failed to create account");
       setSuccessMsg("Account added to Chart of Accounts.");
       void fetchData();
     } finally {
@@ -268,7 +268,7 @@ export default function AccountingPage() {
     setMutating(true);
     try {
       const json = await submitReconciliation({ accountId, statementEndingBalance, notes }).unwrap();
-      if (!json.success) throw new Error(json.message || "Failed to record reconciliation statement");
+      if (!json.success) throw new Error(json.message ||"Failed to record reconciliation statement");
       setSuccessMsg("Reconciliation statement recorded successfully.");
       await fetchReports();
     } catch (err: any) {
@@ -308,17 +308,17 @@ export default function AccountingPage() {
       )}
 
       {/* TAB 1: Financial Overview */}
-      {tab === "overview" && (
+      {tab ==="overview" && (
         <AccountingKpiCards
           metrics={metrics}
           journalsCount={journals.length}
-          openPeriodsCount={periods.filter((p) => p.status === "OPEN").length}
-          closedPeriodsCount={periods.filter((p) => p.status === "CLOSED").length}
+          openPeriodsCount={periods.filter((p) => p.status ==="OPEN").length}
+          closedPeriodsCount={periods.filter((p) => p.status ==="CLOSED").length}
         />
       )}
 
       {/* TAB 2: Chart of Accounts */}
-      {tab === "chart" && (
+      {tab ==="chart" && (
         <ChartOfAccountsTable
           accounts={accounts}
           isLoading={loading}
@@ -326,7 +326,7 @@ export default function AccountingPage() {
       )}
 
       {/* TAB 3: Journal Entries */}
-      {tab === "journals" && (
+      {tab ==="journals" && (
         <JournalEntriesTable
           journals={journals}
           isLoading={loading}
@@ -335,7 +335,7 @@ export default function AccountingPage() {
       )}
 
       {/* TAB 4: Accounting Periods */}
-      {tab === "periods" && (
+      {tab ==="periods" && (
         <AccountingPeriodsTable
           periods={periods}
           isLoading={loading}
@@ -345,7 +345,7 @@ export default function AccountingPage() {
       )}
 
       {/* TAB 5: Financial Reports */}
-      {tab === "reports" && (
+      {tab ==="reports" && (
         <FinancialReportsViewer
           reportType={reportType}
           onReportTypeChange={setReportType}

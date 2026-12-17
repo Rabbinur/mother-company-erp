@@ -34,7 +34,7 @@ export function GrnPhysicalReceivingTable({
   return (
     <div className="rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden mb-6">
       <div className="p-4 border-b border-zinc-200 dark:border-zinc-800">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-900 dark:text-zinc-100">
+        <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
           Physical Stock Receiving & Discrepancies
         </h3>
         <p className="text-xs text-zinc-700 dark:text-zinc-300">

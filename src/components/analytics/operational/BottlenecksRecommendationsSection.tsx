@@ -57,7 +57,7 @@ export function BottlenecksRecommendationsSection({ recommendations }: Props) {
                   <Icon className={`w-4 h-4 shrink-0 ${iconClass}`} />
                   <span className="text-xs font-semibold text-foreground">{rec.issue}</span>
                 </div>
-                <span className="text-[10px] px-2 py-0.5 rounded-full uppercase font-bold tracking-wider bg-background/80 text-muted-foreground border border-border">
+                <span className="text-[10px] px-2 py-0.5 rounded-full uppercase font-bold bg-background/80 text-muted-foreground border border-border">
                   {rec.domain}
                 </span>
               </div>

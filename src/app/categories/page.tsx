@@ -1,15 +1,15 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { Plus } from "lucide-react";
-import { PageHeader } from "@/components/shared";
+import React, { useState, useMemo } from"react";
+import { Plus } from"lucide-react";
+import { PageHeader } from"@/components/shared";
 import {
   CategoryTaxonomyTables,
   CategoryItem,
   BrandItem,
-} from "@/components/categories/CategoryTaxonomyTables";
-import { CategoryModals } from "@/components/categories/CategoryModals";
-import { useGetCategoriesQuery, useGetBrandsQuery } from "@/redux/services/productApi";
+} from"@/components/categories/CategoryTaxonomyTables";
+import { CategoryModals } from"@/components/categories/CategoryModals";
+import { useGetCategoriesQuery, useGetBrandsQuery } from"@/redux/services/productApi";
 
 export default function CategoriesPage() {
   const [showCatModal, setShowCatModal] = useState(false);

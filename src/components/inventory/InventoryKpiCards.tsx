@@ -64,7 +64,7 @@ export function InventoryKpiCards({
             className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs transition-shadow hover:shadow-xs"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-[11px] font-semibold text-slate-500">
                 {c.title}
               </span>
               <div className={`rounded-lg p-1.5 ${c.accentBg}`}>

@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { DeliveryHeader } from "@/components/delivery/DeliveryHeader";
-import { DeliveryKpiCards } from "@/components/delivery/DeliveryKpiCards";
-import { DispatchTable, type DispatchSummary } from "@/components/delivery/DispatchTable";
-import { CreateDispatchModal } from "@/components/delivery/CreateDispatchModal";
-import { useGetDispatchesQuery } from "@/redux/services/operationsApi";
+import React, { useState, useMemo } from"react";
+import { DeliveryHeader } from"@/components/delivery/DeliveryHeader";
+import { DeliveryKpiCards } from"@/components/delivery/DeliveryKpiCards";
+import { DispatchTable, type DispatchSummary } from"@/components/delivery/DispatchTable";
+import { CreateDispatchModal } from"@/components/delivery/CreateDispatchModal";
+import { useGetDispatchesQuery } from"@/redux/services/operationsApi";
 
 export default function DeliveryDashboardPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -18,10 +18,10 @@ export default function DeliveryDashboardPage() {
   const loading = isLoading || isFetching;
 
   const totalTrips = dispatches.length;
-  const inTransitCount = dispatches.filter((d) => d.status === "IN_TRANSIT").length;
-  const deliveredCount = dispatches.filter((d) => d.status === "DELIVERED").length;
+  const inTransitCount = dispatches.filter((d) => d.status ==="IN_TRANSIT").length;
+  const deliveredCount = dispatches.filter((d) => d.status ==="DELIVERED").length;
   const pendingCount = dispatches.filter(
-    (d) => d.status === "PENDING_DISPATCH" || d.status === "READY_FOR_DISPATCH"
+    (d) => d.status ==="PENDING_DISPATCH" || d.status ==="READY_FOR_DISPATCH"
   ).length;
 
   return (

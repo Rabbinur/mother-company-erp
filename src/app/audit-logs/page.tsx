@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { ShieldAlert, Eye } from "lucide-react";
+import React, { useState, useMemo } from"react";
+import { ShieldAlert, Eye } from"lucide-react";
 import {
   PageHeader,
   DataTable,
@@ -10,9 +10,9 @@ import {
   Modal,
   Select,
   Pagination,
-} from "@/components/shared";
-import { formatDate } from "@/lib/utils";
-import { useDataQuery } from "@/hooks/useDataQuery";
+} from"@/components/shared";
+import { formatDate } from"@/lib/utils";
+import { useDataQuery } from"@/hooks/useDataQuery";
 
 interface AuditLogItem {
   _id: string;
@@ -28,14 +28,14 @@ interface AuditLogItem {
 }
 
 const ENTITY_OPTIONS = [
-  { value: "", label: "All Audit Entities" },
-  { value: "order", label: "Sales Orders" },
-  { value: "purchase", label: "Purchases" },
-  { value: "product", label: "Products" },
-  { value: "price", label: "Prices" },
-  { value: "inventory", label: "Inventory Adjustments" },
-  { value: "payment", label: "Payments" },
-  { value: "user", label: "User Management" },
+  { value:"", label:"All Audit Entities" },
+  { value:"order", label:"Sales Orders" },
+  { value:"purchase", label:"Purchases" },
+  { value:"product", label:"Products" },
+  { value:"price", label:"Prices" },
+  { value:"inventory", label:"Inventory Adjustments" },
+  { value:"payment", label:"Payments" },
+  { value:"user", label:"User Management" },
 ];
 
 /**
@@ -54,7 +54,7 @@ export default function AuditLogsPage() {
     setPage,
     setParams,
   } = useDataQuery<AuditLogItem>({
-    url: "/api/v1/audit-logs",
+    url:"/api/v1/audit-logs",
     initialParams: { entityType: entityFilter },
   });
 
@@ -67,7 +67,7 @@ export default function AuditLogsPage() {
   const columns: ColumnDef<AuditLogItem>[] = useMemo(
     () => [
       {
-        header: "Timestamp",
+        header:"Timestamp",
         cell: (log) => (
           <span className="font-mono text-slate-500 text-[11px]">
             {formatDate(log.createdAt)}
@@ -75,15 +75,15 @@ export default function AuditLogsPage() {
         ),
       },
       {
-        header: "Actor / User",
+        header:"Actor / User",
         cell: (log) => (
           <span className="font-semibold text-slate-900">
-            {log.actorEmail || "system"}
+            {log.actorEmail ||"system"}
           </span>
         ),
       },
       {
-        header: "Action Performed",
+        header:"Action Performed",
         cell: (log) => (
           <span className="font-mono text-[11px] font-semibold text-slate-700 uppercase">
             {log.action}
@@ -91,7 +91,7 @@ export default function AuditLogsPage() {
         ),
       },
       {
-        header: "Entity Scope",
+        header:"Entity Scope",
         cell: (log) => (
           <div>
             <span className="capitalize text-slate-700 font-medium">{log.entityType}</span>
@@ -100,14 +100,14 @@ export default function AuditLogsPage() {
         ),
       },
       {
-        header: "IP Address",
+        header:"IP Address",
         cell: (log) => (
-          <span className="font-mono text-slate-400">{log.ipAddress || "127.0.0.1"}</span>
+          <span className="font-mono text-slate-400">{log.ipAddress ||"127.0.0.1"}</span>
         ),
       },
       {
-        header: "Audit Snapshot",
-        align: "center",
+        header:"Audit Snapshot",
+        align:"center",
         cell: (log) => (
           <button
             type="button"
@@ -160,7 +160,7 @@ export default function AuditLogsPage() {
         description={
           selectedLog
             ? `${selectedLog.action} on ${selectedLog.entityType} (${selectedLog.entityId})`
-            : "Audit Details"
+            :"Audit Details"
         }
         size="lg"
         footer={
@@ -176,11 +176,11 @@ export default function AuditLogsPage() {
         {selectedLog && (
           <div className="space-y-3">
             <div>
-              <span className="font-semibold text-slate-900">Actor:</span>{" "}
+              <span className="font-semibold text-slate-900">Actor:</span>{""}
               <span className="font-mono text-slate-700">{selectedLog.actorEmail}</span>
             </div>
             <div>
-              <span className="font-semibold text-slate-900">Logged At:</span>{" "}
+              <span className="font-semibold text-slate-900">Logged At:</span>{""}
               <span className="font-mono text-slate-700">{formatDate(selectedLog.createdAt)}</span>
             </div>
 

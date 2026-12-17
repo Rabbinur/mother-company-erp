@@ -44,7 +44,7 @@ export function ProductTable({ products, loading, onEdit }: ProductTableProps) {
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 bg-slate-50/75 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <thead className="border-b border-slate-200 bg-slate-50/75 text-[11px] font-semibold text-slate-500">
             <tr>
               <th className="px-5 py-3.5">Product Name & SKU</th>
               <th className="px-4 py-3.5">Category</th>
