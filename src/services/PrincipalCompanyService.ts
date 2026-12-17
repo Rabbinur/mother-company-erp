@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { PrincipalCompany, type IPrincipalCompany } from "@/models/PrincipalCompany";
 import { AuditService } from "./AuditService";
+import { normalizeAddressInput, type AddressInput } from "@/lib/utils/normalize-address";
 
 export interface CreatePrincipalCompanyDto {
   name: string;
@@ -8,7 +9,9 @@ export interface CreatePrincipalCompanyDto {
   contactPerson?: string;
   phone?: string;
   email?: string;
-  address?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  address?: AddressInput;
   status?: "active" | "inactive";
 }
 
@@ -18,7 +21,9 @@ export interface UpdatePrincipalCompanyDto {
   contactPerson?: string;
   phone?: string;
   email?: string;
-  address?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  address?: AddressInput;
   status?: "active" | "inactive";
 }
 
@@ -124,9 +129,9 @@ export class PrincipalCompanyService {
       name: cleanName,
       code: cleanCode,
       contactPerson: data.contactPerson?.trim() || undefined,
-      phone: data.phone?.trim() || undefined,
-      email: data.email?.trim().toLowerCase() || undefined,
-      address: data.address?.trim() || undefined,
+      phone: (data.phone ?? data.contactPhone)?.trim() || undefined,
+      email: (data.email ?? data.contactEmail)?.trim().toLowerCase() || undefined,
+      address: normalizeAddressInput(data.address),
       status: data.status || "active",
       isDeleted: false,
     });
@@ -189,9 +194,11 @@ export class PrincipalCompanyService {
     }
 
     if (data.contactPerson !== undefined) company.contactPerson = data.contactPerson.trim() || undefined;
-    if (data.phone !== undefined) company.phone = data.phone.trim() || undefined;
-    if (data.email !== undefined) company.email = data.email.trim().toLowerCase() || undefined;
-    if (data.address !== undefined) company.address = data.address.trim() || undefined;
+    const rawPhone = data.phone !== undefined ? data.phone : data.contactPhone;
+    if (rawPhone !== undefined) company.phone = rawPhone.trim() || undefined;
+    const rawEmail = data.email !== undefined ? data.email : data.contactEmail;
+    if (rawEmail !== undefined) company.email = rawEmail.trim().toLowerCase() || undefined;
+    if (data.address !== undefined) company.address = normalizeAddressInput(data.address);
     if (data.status !== undefined) company.status = data.status;
 
     await company.save();

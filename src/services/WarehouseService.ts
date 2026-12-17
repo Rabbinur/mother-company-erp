@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { Warehouse, type IWarehouse } from "@/models/Warehouse";
 import { Dealership } from "@/models/Dealership";
 import { AuditService } from "./AuditService";
+import { normalizeAddressInput, type AddressInput } from "@/lib/utils/normalize-address";
 
 export interface CreateWarehouseDto {
   name: string;
@@ -168,7 +169,7 @@ export class WarehouseService {
       dealershipIds: dealershipObjIds,
       name: cleanName,
       code: cleanCode,
-      address: data.address?.trim() || undefined,
+      address: normalizeAddressInput(data.address),
       isCentral: !!data.isCentral,
       status: data.status || "active",
       contactPerson: data.contactPerson?.trim() || undefined,
@@ -251,7 +252,7 @@ export class WarehouseService {
       }
     }
 
-    if (data.address !== undefined) warehouse.address = data.address.trim() || undefined;
+    if (data.address !== undefined) warehouse.address = normalizeAddressInput(data.address as AddressInput);
     if (data.isCentral !== undefined) warehouse.isCentral = data.isCentral;
     if (data.status !== undefined) warehouse.status = data.status;
     if (data.contactPerson !== undefined) warehouse.contactPerson = data.contactPerson.trim() || undefined;
